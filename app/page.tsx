@@ -19,6 +19,7 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
   const today = todayISO();
   const { events, myPicks, friends } = await getPlanner(me, windowStart(today));
   const view = typeof sp.view === "string" ? sp.view : null;
+  const toast = sp.deleted === "1" ? "Your account was deleted." : null;
   return (
     <Planner
       events={events}
@@ -27,6 +28,7 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
       friends={friends}
       today={today}
       initialViewing={view}
+      initialToast={toast}
     />
   );
 }

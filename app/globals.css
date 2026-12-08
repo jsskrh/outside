@@ -50,7 +50,8 @@ h1 em { font-style: normal; color: var(--tix); }
 .lead { font-size: 15px; line-height: 1.5; color: #c9c9d3; margin-top: 12px; max-width: 520px; }
 .who { display: flex; gap: 6px; align-items: center; flex: none; }
 .who form { display: contents; }
-.who .short { display: none; font-size: 14px; line-height: 1; }
+.who .short { display: none; }
+.who .glyph { font-size: 14px; line-height: 1; }
 
 .pill {
   font: 600 12px var(--sans);
@@ -114,7 +115,7 @@ h1 em { font-style: normal; color: var(--tix); }
 
 .foot { padding: 4px 16px 40px; display: flex; gap: 10px; align-items: center; justify-content: center; font-size: 12px; color: var(--mute); }
 .foot form { display: contents; }
-.foot button { background: none; border: 0; color: var(--txt); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.foot button, .foot a { background: none; border: 0; color: var(--txt); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 .av {
   width: 18px; height: 18px; border-radius: 999px; object-fit: cover;
@@ -214,15 +215,49 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .empty { padding: 24px 0; color: var(--mute); font-size: 14px; }
 .morepast { margin: 4px 0 0; }
 
-/* list vs calendar: "auto" picks by screen width until someone chooses */
-.v-list #grid, .v-grid #list, .v-auto #list { display: none; }
-.v-auto .vb-grid, .v-list .vb-list, .v-grid .vb-grid { background: var(--txt); color: var(--bg); }
+/* list vs calendar: calendar unless someone picks list */
+.v-list #grid, .v-grid #list { display: none; }
+.v-list .vb-list, .v-grid .vb-grid { background: var(--txt); color: var(--bg); }
+
+/* phone month calendar: hidden on wide screens, replaces the table on phones */
+.mcal, .mday { display: none; }
 @media (max-width: 699px) {
-  .v-auto #grid { display: none; }
-  .v-auto #list { display: block; }
-  .v-auto .vb-grid { background: transparent; color: var(--mute); }
-  .v-auto .vb-list { background: var(--txt); color: var(--bg); }
+  #grid { padding: 0 16px 20px; overflow: visible; }
+  #grid table { display: none; }
+  .mcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .mday { display: block; margin-top: 16px; }
 }
+.mdow { font-size: 10px; font-weight: 700; letter-spacing: .5px; color: var(--mute); text-align: center; padding: 2px 0 4px; }
+.mc {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  min-height: 52px; padding: 8px 0 6px;
+  border: 0; border-radius: 10px; background: var(--card);
+  font: 600 14px/1 var(--sans); color: var(--txt);
+  cursor: pointer; transition: background-color .15s, box-shadow .15s;
+}
+.mc.other { background: transparent; color: #3b3b45; cursor: default; }
+.mc.past { opacity: .45; }
+.mc.today .num { color: var(--tix); }
+.mc.want { box-shadow: inset 0 0 0 1.5px var(--want); }
+.mc.tix { background: rgba(198, 244, 50, .16); }
+.mc.tix .num { color: var(--tix); }
+.mc.sel { background: var(--txt); color: var(--bg); opacity: 1; }
+.mc.sel .num { color: var(--bg); }
+.mc:active { transform: scale(.95); }
+.dots { display: flex; gap: 3px; height: 6px; align-items: center; }
+.dots i { width: 6px; height: 6px; border-radius: 99px; background: var(--rave); }
+.dots i.t-party { background: var(--party); }
+.dots i.t-fest { background: var(--fest); }
+.dots i.t-movie { background: var(--movie); }
+.dots b { font-size: 10px; line-height: 6px; color: var(--mute); }
+.mc.sel .dots b { color: var(--bg); }
+.mday h3 { font-size: 15px; font-weight: 700; margin: 0 2px 2px; }
+.mday h3 small { font-size: 10px; letter-spacing: .5px; text-transform: uppercase; color: var(--tix); margin-left: 6px; }
+.mday .evmain { padding: 10px 12px; font-size: 14px; }
+.mday .ev .type { font-size: 10px; }
+.mday .ev.has-link .evmain { padding-right: 40px; }
+.mday .evlink { top: 50%; transform: translateY(-50%); width: 30px; height: 30px; right: 8px; }
+.mday .empty { padding: 12px 2px; font-size: 13px; }
 
 /* phones */
 @media (max-width: 520px) {
@@ -234,6 +269,9 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
   .stat b { font-size: 19px; }
   .filters { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent); padding-right: 16px; }
   .seg button { padding: 5px 10px; }
+  .monthnav { flex-wrap: nowrap; }
+  .monthnav h2 { font-size: 20px; white-space: nowrap; }
+  .monthnav .pill.ghost { padding: 7px 10px; }
 }
 
 /* ---------- sheet + toast ---------- */
@@ -246,6 +284,8 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .sheet .row form { display: flex; flex: 1; }
 .sheet .row button { font: 600 14px var(--sans); padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); cursor: pointer; }
 .sheet .row button.pri { background: var(--tix); color: #111; border-color: var(--tix); }
+.sheet .fine { font-size: 12px; margin: 14px 0 0; text-align: center; }
+.sheet .fine a { color: var(--txt); }
 
 .toast {
   position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -289,6 +329,20 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .brand em { font-style: normal; color: var(--tix); }
 .center .av { margin: 0 auto 12px; }
 .center .actions { justify-content: center; }
+.muted.fine { font-size: 12px; margin-top: 18px; }
+.muted a { color: var(--txt); }
+
+/* privacy policy and other long text */
+.prose h2 { font: 800 19px/1.2 var(--display); margin: 28px 0 8px; }
+.prose p, .prose li { font-size: 15px; line-height: 1.6; color: #c9c9d3; }
+.prose p { margin-top: 10px; }
+.prose p.muted { font-size: 13px; color: var(--mute); margin-top: 6px; }
+.prose ul { padding-left: 20px; margin-top: 8px; }
+.prose li { margin-top: 8px; }
+.prose b { color: var(--txt); }
+.prose a { color: var(--tix); text-underline-offset: 3px; }
+.prose a.back { color: var(--mute); }
+
 .ok { color: var(--tix); font-weight: 600; font-size: 13px; }
 .err { color: var(--bad); font-weight: 600; font-size: 13px; }
 

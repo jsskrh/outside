@@ -45,6 +45,24 @@ export async function signOutAction() {
   await signOut({ redirectTo: "/" });
 }
 
+// ---------- account ----------
+
+/** Deletes the signed-in user's account, picks, share link and every sharing
+ *  connection in either direction, then signs them out. */
+export async function deleteAccount() {
+  const me = await getMe();
+  if (me) {
+    const { users, picks, shares } = await collections();
+    await Promise.all([
+      picks.deleteMany({ userId: me._id }),
+      shares.deleteMany({ $or: [{ ownerId: me._id }, { viewerId: me._id }] }),
+    ]);
+    await users.deleteOne({ _id: me._id });
+    refreshAll();
+  }
+  await signOut({ redirectTo: "/?deleted=1" });
+}
+
 // ---------- picks ----------
 
 export async function setPick(eventId: string, status: Status | null): Promise<ActionResult> {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setPick, signInWithGoogle, signOutAction } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
+import { SignInNote } from "@/components/SignInNote";
 import {
   addDays,
   addMonths,
@@ -22,7 +23,19 @@ import { TYPE_LABEL, type Friend, type Person, type Picks, type PlannerEvent, ty
 
 type Me = Person & { isAdmin: boolean };
 type Filter = "all" | "going" | "ticket" | "need" | "friends";
-type View = "auto" | "list" | "grid";
+type View = "list" | "grid";
+type SignInReason = "save" | "share";
+
+const SIGN_IN_COPY: Record<SignInReason, { title: string; body: string }> = {
+  save: {
+    title: "Sign in to save your picks",
+    body: "Mark what you want to go to and what you\u2019ve got tickets for. Your picks are saved to your account, so they\u2019re there on any device.",
+  },
+  share: {
+    title: "Sign in to share your calendar",
+    body: "Get a link to send your friends. When they open it they\u2019ll see what you\u2019re going to, and you can see their plans too.",
+  },
+};
 
 const NEXT_STATUS: Record<string, Status | null> = { "": "want", want: "ticket", ticket: null };
 const STATUS_LABEL: Record<Status, string> = { want: "Want to go", ticket: "Got ticket" };
@@ -38,6 +51,7 @@ export default function Planner({
   friends,
   today,
   initialViewing,
+  initialToast,
 }: {
   events: PlannerEvent[];
   me: Me | null;
@@ -45,17 +59,19 @@ export default function Planner({
   friends: Friend[];
   today: string;
   initialViewing: string | null;
+  initialToast: string | null;
 }) {
   const router = useRouter();
   const [picks, setPicks] = useState<Picks>(initialPicks);
   const [filter, setFilter] = useState<Filter>("all");
-  const [view, setView] = useState<View>("auto");
+  const [view, setView] = useState<View>("grid");
   const [viewingId, setViewingId] = useState<string | null>(initialViewing);
   const [showPast, setShowPast] = useState(false);
   const thisMonth = monthKey(today);
   const [month, setMonth] = useState(thisMonth);
-  const [askSignIn, setAskSignIn] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [askSignIn, setAskSignIn] = useState<SignInReason | null>(null);
+  const [toast, setToast] = useState<string | null>(initialToast);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const viewing = (viewingId && friends.find((f) => f.id === viewingId)) || null;
@@ -73,10 +89,18 @@ export default function Planner({
 
   useEffect(() => {
     if (!askSignIn) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAskSignIn(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAskSignIn(null);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [askSignIn]);
+
+  // A message handed over in the URL (e.g. after deleting your account): show
+  // it once, then tidy the address bar.
+  useEffect(() => {
+    if (!initialToast) return;
+    toastTimer.current = setTimeout(() => setToast(null), 4000);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [initialToast]);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
@@ -168,7 +192,7 @@ export default function Planner({
   }
 
   function tap(e: PlannerEvent) {
-    if (!me) return setAskSignIn(true);
+    if (!me) return setAskSignIn("save");
     if (viewing) return flash(`This is ${firstName(viewing.name)}'s calendar. Tap "Me" to change yours.`);
     const prev = picks[e.id] ?? null;
     const next = NEXT_STATUS[prev ?? ""];
@@ -237,10 +261,23 @@ export default function Planner({
     );
   };
 
+  const tomorrow = toISODate(addDays(parseISODate(today), 1));
+  const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
   // ---------- calendar grid (one month) ----------
   const weeks: string[][] = [];
   for (let i = 0; i < gridDays.length; i += 7) weeks.push(gridDays.slice(i, i + 7));
   const monthHasEvents = events.some((e) => monthKey(e.date) === month);
+
+  // On phones the month is a compact grid of days; tapping a day lists its
+  // events underneath. Until you tap, it shows the next day with something on.
+  const nextDayWithEvents = (from: string) => gridDays.find((d) => monthKey(d) === month && d >= from && byDate.has(d));
+  const selectedDay =
+    pickedDay && monthKey(pickedDay) === month
+      ? pickedDay
+      : ((month === thisMonth ? nextDayWithEvents(today) : nextDayWithEvents(`${month}-01`)) ??
+        (month === thisMonth ? today : `${month}-01`));
+  const selectedEvents = byDate.get(selectedDay) ?? [];
 
   const dayLabel = (d: string, isFirstCell: boolean) => {
     const t = parseISODate(d);
@@ -313,6 +350,66 @@ export default function Planner({
           ))}
         </tbody>
       </table>
+
+      <div className="mcal" role="group" aria-label={`Days in ${monthName(month)}`}>
+        {DOW.map((d) => (
+          <span key={d} className="mdow" aria-hidden>
+            {d[0]}
+          </span>
+        ))}
+        {gridDays.map((d) => {
+          const n = parseISODate(d).getUTCDate();
+          if (monthKey(d) !== month) {
+            return (
+              <span key={d} className="mc other" aria-hidden>
+                <span className="num">{n}</span>
+              </span>
+            );
+          }
+          const list = byDate.get(d) ?? [];
+          const marks = list.map((e) => shown[e.id]);
+          const visible = list.filter(matches);
+          const cls = [
+            "mc",
+            d < today && "past",
+            d === today && "today",
+            d === selectedDay && "sel",
+            marks.includes("ticket") ? "tix" : marks.includes("want") && "want",
+          ]
+            .filter(Boolean)
+            .join(" ");
+          return (
+            <button
+              key={d}
+              type="button"
+              className={cls}
+              onClick={() => setPickedDay(d)}
+              aria-pressed={d === selectedDay}
+              aria-label={`${formatDay(d)}: ${list.length ? `${list.length} ${plural(list.length, "event", "events")}` : "nothing on"}`}
+            >
+              <span className="num">{n}</span>
+              <span className="dots">
+                {visible.slice(0, 4).map((e) => (
+                  <i key={e.id} className={`t-${e.type}`} />
+                ))}
+                {visible.length > 4 && <b>+</b>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mday">
+        <h3>
+          {formatDay(selectedDay)}
+          {selectedDay === today && <small>Today</small>}
+          {selectedDay === tomorrow && <small>Tomorrow</small>}
+        </h3>
+        {selectedEvents.length ? (
+          selectedEvents.map(card)
+        ) : (
+          <p className="empty">Nothing on this day. Tap a day with dots to see what&rsquo;s on.</p>
+        )}
+      </div>
     </>
   );
 
@@ -321,7 +418,6 @@ export default function Planner({
     .sort()
     .map((d) => ({ d, items: (byDate.get(d) ?? []).filter(matches) }))
     .filter((x) => x.items.length);
-  const tomorrow = toISODate(addDays(parseISODate(today), 1));
   const pastDays = listDays.filter((x) => x.d < today).length;
   const visibleDays = showPast ? listDays : listDays.filter((x) => x.d >= today);
 
@@ -384,8 +480,6 @@ export default function Planner({
     </button>
   );
 
-  const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-
   return (
     <div className={`v-${view}`}>
       <header>
@@ -399,7 +493,7 @@ export default function Planner({
                 {me.isAdmin && (
                   <Link className="pill ghost" href="/admin" aria-label="Edit events">
                     <span className="long">Edit events</span>
-                    <span className="short" aria-hidden>✎</span>
+                    <span className="short glyph" aria-hidden>✎</span>
                   </Link>
                 )}
                 <Link className="pill" href="/friends">
@@ -407,10 +501,18 @@ export default function Planner({
                 </Link>
               </>
             ) : (
-              <form action={signInWithGoogle}>
-                <input type="hidden" name="redirectTo" value="/" />
-                <button className="pill pri">Sign in with Google</button>
-              </form>
+              <>
+                <button type="button" className="pill" onClick={() => setAskSignIn("share")}>
+                  Share
+                </button>
+                <form action={signInWithGoogle}>
+                  <input type="hidden" name="redirectTo" value="/" />
+                  <button className="pill pri">
+                    <span className="long">Sign in with Google</span>
+                    <span className="short">Sign in</span>
+                  </button>
+                </form>
+              </>
             )}
           </nav>
         </div>
@@ -424,8 +526,8 @@ export default function Planner({
         </p>
         {!me && (
           <p className="lead">
-            Raves, parties and festivals coming up, all in one place. Sign in to mark what you&rsquo;re going
-            to and see where your friends will be. Tap ↗ on an event for tickets.
+            Raves, parties and festivals coming up, all in one place. Tap an event to save it to your plans,
+            or ↗ for tickets. Sign in when you want to keep your picks and share them with friends.
           </p>
         )}
         {me && (
@@ -498,32 +600,37 @@ export default function Planner({
       <div id="grid">{grid}</div>
       <div id="list">{list}</div>
 
-      {me && (
-        <footer className="foot">
-          <span>Signed in as {me.name}</span>
-          <form action={signOutAction}>
-            <button>Sign out</button>
-          </form>
-        </footer>
-      )}
+      <footer className="foot">
+        {me && (
+          <>
+            <span>Signed in as {me.name}</span>
+            <form action={signOutAction}>
+              <button>Sign out</button>
+            </form>
+            <span aria-hidden>·</span>
+          </>
+        )}
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
+      </footer>
 
       {askSignIn && (
-        <div className="sheet" onClick={(e) => e.target === e.currentTarget && setAskSignIn(false)}>
+        <div className="sheet" onClick={(e) => e.target === e.currentTarget && setAskSignIn(null)}>
           <div className="box" role="dialog" aria-modal="true" aria-labelledby="signin-title">
-            <h4 id="signin-title">Sign in to save your picks</h4>
-            <p>
-              Mark what you want to go to and what you&rsquo;ve got tickets for. Your picks sync across your
-              devices, and you can share your calendar with friends.
-            </p>
+            <h4 id="signin-title">{SIGN_IN_COPY[askSignIn].title}</h4>
+            <p>{SIGN_IN_COPY[askSignIn].body}</p>
             <div className="row">
-              <button type="button" onClick={() => setAskSignIn(false)}>
+              <button type="button" onClick={() => setAskSignIn(null)}>
                 Not now
               </button>
               <form action={signInWithGoogle}>
-                <input type="hidden" name="redirectTo" value="/" />
+                <input type="hidden" name="redirectTo" value={askSignIn === "share" ? "/friends" : "/"} />
                 <button className="pri">Sign in with Google</button>
               </form>
             </div>
+            <p className="fine">
+              <SignInNote />
+            </p>
           </div>
         </div>
       )}

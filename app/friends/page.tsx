@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import {
   createShareLink,
+  deleteAccount,
   removeViewer,
   resetShareLink,
   shareBack,
@@ -14,6 +15,7 @@ import {
 } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { SignInNote } from "@/components/SignInNote";
 import { getConnections, toPerson } from "@/lib/data";
 import { getMe } from "@/lib/session";
 import { ShareLink } from "./ShareLink";
@@ -48,11 +50,16 @@ async function Friends() {
     return (
       <section className="card">
         <h2>Sign in first</h2>
-        <p className="muted">Sign in to share your calendar and see your friends&rsquo; plans.</p>
+        <p className="muted">
+          Sign in to share your calendar and see your friends&rsquo; plans.
+        </p>
         <form action={signInWithGoogle} className="actions">
           <input type="hidden" name="redirectTo" value="/friends" />
           <button className="pill pri big">Sign in with Google</button>
         </form>
+        <p className="muted fine">
+          <SignInNote />
+        </p>
       </section>
     );
   }
@@ -153,6 +160,22 @@ async function Friends() {
         ) : (
           <p className="muted">When a friend sends you their link and you open it, they&rsquo;ll show up here.</p>
         )}
+      </section>
+
+      <section className="card">
+        <h2>Your data</h2>
+        <p className="muted">
+          Outside keeps your name, email, photo, picks and who you share with. See the{" "}
+          <Link href="/privacy">privacy policy</Link> for who can see what, and the <Link href="/terms">terms</Link>.
+        </p>
+        <form action={deleteAccount} className="actions">
+          <ConfirmButton
+            className="pill ghost bad"
+            message="Delete your account? This removes all your picks, your share link and everyone you share with. It can't be undone."
+          >
+            Delete my account
+          </ConfirmButton>
+        </form>
       </section>
 
       <form action={signOutAction} className="signedin">

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { acceptShare, shareBack, signInWithGoogle } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
+import { SignInNote } from "@/components/SignInNote";
 import { toPerson } from "@/lib/data";
 import { collections } from "@/lib/mongo";
 import { getMe } from "@/lib/session";
@@ -70,6 +71,9 @@ async function Share({ params }: Pick<PageProps<"/s/[token]">, "params">) {
           <input type="hidden" name="redirectTo" value={here} />
           <button className="pill pri big">Sign in with Google</button>
         </form>
+        <p className="muted fine">
+          <SignInNote />
+        </p>
       </>
     );
   }

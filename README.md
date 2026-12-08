@@ -32,17 +32,17 @@ You don't need to create anything else. The first time the app runs, it creates 
 
 1. Go to <https://console.cloud.google.com> and create a project, e.g. "Outside".
 2. Open **Google Auth Platform**:
-   - **Branding**: app name "Outside" and your support email.
+   - **Branding**: app name "Outside" and your support email. Under **App domain**, set the home page to `https://outside-eko.vercel.app`, the privacy policy link to `https://outside-eko.vercel.app/privacy`, and the terms of service link to `https://outside-eko.vercel.app/terms`. Under **Authorized domains**, add `outside-eko.vercel.app`.
    - **Audience**: External. Click **Publish app**. While it's in testing mode, only test users you list by hand can sign in. Name, email and photo are basic permissions, so Google doesn't need to review the app.
    - **Clients → Create client → Web application**:
      - Authorized JavaScript origins:
-       `http://localhost:3000` and `https://YOUR-APP.vercel.app`
+       `http://localhost:3000` and `https://outside-eko.vercel.app`
      - Authorized redirect URIs:
        `http://localhost:3000/api/auth/callback/google` and
-       `https://YOUR-APP.vercel.app/api/auth/callback/google`
+       `https://outside-eko.vercel.app/api/auth/callback/google`
 3. Copy the **Client ID** (`AUTH_GOOGLE_ID`) and **Client secret** (`AUTH_GOOGLE_SECRET`).
 
-You'll only know `YOUR-APP.vercel.app` after step 4. Come back and add it then.
+The live address is `outside-eko.vercel.app`. If you ever change it in Vercel, update these Google settings to match.
 
 ### 3. Run it on your computer (optional)
 
@@ -52,14 +52,14 @@ npm install
 npm run dev                    # http://localhost:3000
 ```
 
-Generate `AUTH_SECRET` with `openssl rand -base64 32`. Set `ADMIN_EMAILS` to the Google email you'll sign in with, so you get the **Edit events** button.
+Generate `AUTH_SECRET` with `openssl rand -base64 32`. `CONTACT_EMAIL` is optional: if you set it, the privacy page lists it for questions. Set `ADMIN_EMAILS` to the Google email you'll sign in with, so you get the **Edit events** button.
 
 ### 4. Deploy to Vercel
 
 1. Push this folder to a new **private** GitHub repo.
 2. In <https://vercel.com>, click **Add New → Project** and import the repo.
-3. Under **Environment Variables**, add `MONGODB_URI`, `MONGODB_DB`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `ADMIN_EMAILS` (same values as `.env.local`), then click **Deploy**.
-4. To get a nicer address, go to **Settings → Domains** and edit the `.vercel.app` domain (e.g. `outside-lagos.vercel.app`; plain `outside` is probably taken).
+3. Under **Environment Variables**, add `MONGODB_URI`, `MONGODB_DB`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAILS` and, optionally, `CONTACT_EMAIL` (same values as `.env.local`), then click **Deploy**.
+4. The live address is `https://outside-eko.vercel.app`. You can change it under **Settings → Domains**.
 5. Add that address to the Google client's origins and redirect URIs (step 2).
 
 Every push to the main branch redeploys automatically.
@@ -77,6 +77,9 @@ Every push to the main branch redeploys automatically.
   - **Reset link** stops the old link working for anyone who hasn't opened it yet.
   - **Remove** stops one person from seeing your calendar.
 - **Signing out** is at the bottom of the calendar and on the **Friends** page.
+- **Privacy and terms:** at `/privacy` and `/terms`, linked from the bottom of the calendar and under every sign-in button. If you change what the app stores or how it works, update `app/privacy/page.tsx` or `app/terms/page.tsx` and the date at the top.
+- **Deleting an account:** anyone can do it themselves under **Friends → Delete my account**. It removes their account, picks, share link and all sharing.
+- **Signing in is optional for browsing:** anyone can see the calendar. The app asks people to sign in when they tap an event to save it, or tap **Share**.
 - **On a phone**, use the browser's **Add to Home Screen** to get an Outside icon that opens like an app.
 - **Link previews:** shared links show `app/opengraph-image.jpg` in WhatsApp and other chats. Replace that file (1200×630) to change it.
 
@@ -87,6 +90,7 @@ Every push to the main branch redeploys automatically.
 | `app/page.tsx`, `app/Planner.tsx` | The calendar and list views |
 | `app/friends/` | Share link, who can see you, whose calendars you can see |
 | `app/s/[token]/` | The page a share link opens |
+| `app/privacy/`, `app/terms/` | Privacy policy and terms of service |
 | `app/admin/` | Add and edit events |
 | `app/actions.ts` | Every write (picks, sharing, events). Each one checks who is signed in. |
 | `auth.ts` | Google sign-in (Auth.js) |
