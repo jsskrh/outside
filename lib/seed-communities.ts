@@ -215,10 +215,35 @@ export const SEED_COMMUNITIES_10: SeedCommunity[] = [
   { name: "Dance Èkó", events: [{ name: "Monochroma on the Mainland" }] },
 ];
 
+const INSERT_NITES_IG = "https://www.instagram.com/inserts.wts/";
+
+export const SEED_COMMUNITIES_11: SeedCommunity[] = [
+  {
+    // Runs Insert Nites, which has its own Instagram, and all three Litmas
+    // nights post from it.
+    name: "WeTalkSound",
+    instagramUrl: "https://www.instagram.com/wetalksound/",
+    events: [
+      { name: "Café Riddim", instagramUrl: INSERT_NITES_IG },
+      { name: "House of Assembly", instagramUrl: INSERT_NITES_IG },
+      { name: "Insert Nights: Litmas", instagramUrl: INSERT_NITES_IG },
+    ],
+  },
+];
+
 /** Links for events that aren't tied to a community. Each batch runs once and
  *  only fills in links that are still empty. */
 export type SeedEventLinks = { name: string; ticketUrl?: string; instagramUrl?: string };
 
 export const SEED_EVENT_LINKS_1: SeedEventLinks[] = [
   { name: "Blak Dave & Friends", instagramUrl: "https://www.instagram.com/blak_dave/" },
+];
+
+const LITMAS_TICKETS = "https://www.litmasfest.com/#tickets";
+
+// Litmas 2.0 (23-24 Dec): one ticket page for all three nights.
+export const SEED_EVENT_LINKS_2: SeedEventLinks[] = [
+  { name: "Café Riddim", ticketUrl: LITMAS_TICKETS },
+  { name: "House of Assembly", ticketUrl: LITMAS_TICKETS },
+  { name: "Insert Nights: Litmas", ticketUrl: LITMAS_TICKETS },
 ];
