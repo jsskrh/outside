@@ -6,6 +6,7 @@ import {
   SEED_COMMUNITIES_2,
   SEED_COMMUNITIES_3,
   SEED_COMMUNITIES_4,
+  SEED_COMMUNITIES_5,
   type SeedCommunity,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
@@ -134,6 +135,7 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:communities-2", () => seedCommunities(d, SEED_COMMUNITIES_2));
   await runOnce(d, "seeded:communities-3", () => seedCommunities(d, SEED_COMMUNITIES_3));
   await runOnce(d, "seeded:communities-4", () => seedCommunities(d, SEED_COMMUNITIES_4));
+  await runOnce(d, "seeded:communities-5", () => seedCommunities(d, SEED_COMMUNITIES_5));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -232,6 +234,13 @@ async function seedCommunities(d: Db, list: SeedCommunity[]) {
           order: (last?.order ?? -1) + 1,
           createdAt: now,
         } as never);
+      }
+      if (ev.moveDate) {
+        const last = await events.find({ date: ev.moveDate.to }).sort({ order: -1 }).limit(1).next();
+        await events.updateOne(
+          { name: ev.name, date: ev.moveDate.from },
+          { $set: { date: ev.moveDate.to, order: (last?.order ?? -1) + 1 } },
+        );
       }
       await events.updateMany({ name: ev.name }, { $addToSet: { communityIds: doc._id } });
       if (ev.ticketUrl) {

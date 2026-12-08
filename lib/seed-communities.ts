@@ -5,13 +5,19 @@ import type { EventType } from "./types";
 // only filled in where they're still empty, so nothing set by hand is
 // overwritten. An event with `add` is created if no event has that name yet.
 // Parents must come before their children. An entry with `mergeInto` is
-// removed instead, and its events move to the community named there.
+// removed instead, and its events move to the community named there. An event
+// with `moveDate` moves to a new date, but only if it's still on the old one.
 export type SeedCommunity = {
   name: string;
   instagramUrl?: string;
   parent?: string;
   mergeInto?: string;
-  events?: { name: string; ticketUrl?: string; add?: { date: string; type: EventType } }[];
+  events?: {
+    name: string;
+    ticketUrl?: string;
+    add?: { date: string; type: EventType };
+    moveDate?: { from: string; to: string };
+  }[];
 };
 
 export const SEED_COMMUNITIES_1: SeedCommunity[] = [
@@ -122,4 +128,26 @@ export const SEED_COMMUNITIES_3: SeedCommunity[] = [
 
 export const SEED_COMMUNITIES_4: SeedCommunity[] = [
   { name: "303", instagramUrl: "https://www.instagram.com/303garage.ng/", events: [{ name: "303" }] },
+];
+
+export const SEED_COMMUNITIES_5: SeedCommunity[] = [
+  {
+    name: "Restless Society",
+    instagramUrl: "https://www.instagram.com/the.restless.society/",
+    events: [
+      { name: "Restless December", ticketUrl: "https://restlesssociety.xyz/event/zSdp3rQXM3rT9cBMeXfL" },
+    ],
+  },
+  {
+    name: "Rooftop House",
+    instagramUrl: "https://www.instagram.com/rooftophouselagos/",
+    events: [
+      {
+        // Their 3-year anniversary is on 15 December, not the 30th.
+        name: "Rooftop House Anniversary",
+        ticketUrl: "https://vegazapp.com/events/rooftop-house-lagos-3-year-anniversary",
+        moveDate: { from: "2026-12-30", to: "2026-12-15" },
+      },
+    ],
+  },
 ];
