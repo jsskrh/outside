@@ -23,7 +23,7 @@ export type PlannerEvent = {
 };
 
 /** A crew, brand or collective that runs events, e.g. Group Therapy. A
- *  community can sit under one parent, e.g. V8 under Group Collective. */
+ *  community can sit under one parent, e.g. a crew under a bigger collective. */
 export type Community = {
   id: string;
   name: string;

@@ -1,7 +1,7 @@
 import "server-only";
 import { MongoClient, MongoServerError, type Db, type ObjectId } from "mongodb";
 import { isInstagram } from "./links";
-import { SEED_COMMUNITIES } from "./seed-communities";
+import { SEED_COMMUNITIES_1, SEED_COMMUNITIES_2, type SeedCommunity } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
 import type { EventType, Status } from "./types";
 
@@ -124,7 +124,8 @@ async function setup(d: Db) {
 
   await seedEvents(d);
   await runOnce(d, "migrated:event-links", () => splitOldLinks(d));
-  await runOnce(d, "seeded:communities-1", () => seedCommunities(d));
+  await runOnce(d, "seeded:communities-1", () => seedCommunities(d, SEED_COMMUNITIES_1));
+  await runOnce(d, "seeded:communities-2", () => seedCommunities(d, SEED_COMMUNITIES_2));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -181,13 +182,17 @@ async function splitOldLinks(d: Db) {
   }
 }
 
-/** Adds the starting communities and links them to their events. Only fills
- *  in links that are empty, so it never overwrites anything set by hand. */
-async function seedCommunities(d: Db) {
+/** Adds communities and links them to their events. Only fills in links that
+ *  are empty, so it never overwrites anything set by hand. */
+async function seedCommunities(d: Db, list: SeedCommunity[]) {
   const communities = d.collection<CommunityDoc>("communities");
   const events = d.collection<EventDoc>("events");
   const now = new Date();
-  for (const c of SEED_COMMUNITIES) {
+  for (const c of list) {
+    if (c.mergeInto) {
+      await mergeCommunity(d, c.name, c.mergeInto);
+      continue;
+    }
     const parent = c.parent ? await communities.findOne({ nameKey: communityKey(c.parent) }) : null;
     const doc = await communities.findOneAndUpdate(
       { nameKey: communityKey(c.name) },
@@ -203,6 +208,9 @@ async function seedCommunities(d: Db) {
       { upsert: true, returnDocument: "after" },
     );
     if (!doc) continue;
+    if (c.instagramUrl && !doc.instagramUrl) {
+      await communities.updateOne({ _id: doc._id }, { $set: { instagramUrl: c.instagramUrl } });
+    }
     for (const ev of c.events ?? []) {
       if (ev.add && !(await events.findOne({ name: ev.name }))) {
         const last = await events.find({ date: ev.add.date }).sort({ order: -1 }).limit(1).next();
@@ -226,4 +234,20 @@ async function seedCommunities(d: Db) {
       }
     }
   }
+}
+
+/** Moves every event from one community to another, then deletes the first.
+ *  Does nothing if either one doesn't exist. */
+async function mergeCommunity(d: Db, fromName: string, intoName: string) {
+  const communities = d.collection<CommunityDoc>("communities");
+  const events = d.collection<EventDoc>("events");
+  const [from, into] = await Promise.all([
+    communities.findOne({ nameKey: communityKey(fromName) }),
+    communities.findOne({ nameKey: communityKey(intoName) }),
+  ]);
+  if (!from || !into) return;
+  await events.updateMany({ communityIds: from._id }, { $addToSet: { communityIds: into._id } });
+  await events.updateMany({ communityIds: from._id }, { $pull: { communityIds: from._id } });
+  await communities.updateMany({ parentId: from._id }, { $set: { parentId: into._id } });
+  await communities.deleteOne({ _id: from._id });
 }

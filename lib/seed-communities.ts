@@ -1,17 +1,20 @@
 import type { EventType } from "./types";
 
-// Communities loaded once into the database, with the events they run. Events
-// are matched by exact name, and a ticket link is only filled in if the event
-// doesn't have one yet. An event with `add` is created if no event has that
-// name yet. Parents must come before their children.
+// Communities loaded into the database, with the events they run. Each batch
+// runs once. Events are matched by exact name. Instagram and ticket links are
+// only filled in where they're still empty, so nothing set by hand is
+// overwritten. An event with `add` is created if no event has that name yet.
+// Parents must come before their children. An entry with `mergeInto` is
+// removed instead, and its events move to the community named there.
 export type SeedCommunity = {
   name: string;
   instagramUrl?: string;
   parent?: string;
+  mergeInto?: string;
   events?: { name: string; ticketUrl?: string; add?: { date: string; type: EventType } }[];
 };
 
-export const SEED_COMMUNITIES: SeedCommunity[] = [
+export const SEED_COMMUNITIES_1: SeedCommunity[] = [
   {
     name: "Group Therapy",
     instagramUrl: "https://www.instagram.com/our.grouptherapy/",
@@ -20,14 +23,16 @@ export const SEED_COMMUNITIES: SeedCommunity[] = [
       { name: "GT December", ticketUrl: "https://tix.africa/discover/gt-december" },
     ],
   },
-  { name: "Group Collective", instagramUrl: "https://www.instagram.com/thegroupcollective_/" },
-  { name: "V8", parent: "Group Collective", events: [{ name: "V8 (Evening)" }, { name: "V8 (Morning)" }] },
   {
-    name: "One Room",
-    parent: "Group Collective",
-    events: [{ name: "One Room: Chapter Two", add: { date: "2026-12-12", type: "rave" } }],
+    // Runs V8, One Room and Void House.
+    name: "Group Collective",
+    instagramUrl: "https://www.instagram.com/thegroupcollective_/",
+    events: [
+      { name: "V8 (Evening)" },
+      { name: "V8 (Morning)" },
+      { name: "One Room: Chapter Two", add: { date: "2026-12-12", type: "rave" } },
+    ],
   },
-  { name: "Void House", parent: "Group Collective" },
   {
     name: "Raveoween",
     instagramUrl: "https://www.instagram.com/raveoweenexperience/",
@@ -36,5 +41,63 @@ export const SEED_COMMUNITIES: SeedCommunity[] = [
       { name: "Blind Rave" },
       { name: "Kolours Extended II", add: { date: "2026-12-28", type: "rave" } },
     ],
+  },
+];
+
+export const SEED_COMMUNITIES_2: SeedCommunity[] = [
+  // An earlier version added these as separate communities under Group
+  // Collective. They're its event series, so fold them back in.
+  { name: "V8", mergeInto: "Group Collective" },
+  { name: "One Room", mergeInto: "Group Collective" },
+  { name: "Void House", mergeInto: "Group Collective" },
+  {
+    name: "Dance Èkó",
+    instagramUrl: "https://www.instagram.com/dance.eko/",
+    events: [
+      { name: "Dance Èkó (Day 1)" },
+      { name: "Dance Èkó (Day 2)" },
+      { name: "Groove Station: Dance Èkó Welcome Groove" },
+      { name: "Groove Station: Èkó Afters (5am to 10am)" },
+    ],
+  },
+  {
+    name: "House Arrest",
+    instagramUrl: "https://www.instagram.com/housearrest.hq/",
+    events: [{ name: "House Arrest" }],
+  },
+  {
+    name: "Rave on the Beach",
+    instagramUrl: "https://www.instagram.com/raveonthebeachlagosexperience/",
+    events: [{ name: "Rave on the Beach" }],
+  },
+  {
+    name: "Monochroma",
+    instagramUrl: "https://www.instagram.com/monochroma.live/",
+    events: [{ name: "Monochroma on the Mainland" }],
+  },
+  {
+    name: "Mainland House",
+    instagramUrl: "https://www.instagram.com/mainlandhouse/",
+    // Monochroma on the Mainland was a collaboration with Monochroma.
+    events: [{ name: "Monochroma on the Mainland" }, { name: "Mainland House" }],
+  },
+  {
+    // The "… Service" series, mostly on Sundays.
+    name: "Sunday Service",
+    instagramUrl: "https://www.instagram.com/sunservice.ig/",
+    events: [
+      { name: "Sunday Service" },
+      { name: "Mainland Service" },
+      { name: "Runway Service" },
+      { name: "Headslicer Service" },
+      { name: "Gravity Service" },
+      { name: "Crossover Service" },
+      { name: "Thanksgiving Service" },
+    ],
+  },
+  {
+    name: "Mi Casa",
+    instagramUrl: "https://www.instagram.com/micasasmusic/",
+    events: [{ name: "Runway Service" }],
   },
 ];

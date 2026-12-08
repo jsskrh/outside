@@ -47,7 +47,7 @@ async function Communities() {
     <>
       <p className="muted">
         The crews, brands and collectives behind events. Tick them on an event to show who runs it. A community can be
-        part of a bigger one, like V8 under Group Collective.
+        part of a bigger one, like a crew under the collective that runs it.
       </p>
       <section className="card">
         <h2 style={{ marginBottom: 10 }}>Add a community</h2>

@@ -69,7 +69,7 @@ Every push to the main branch redeploys automatically.
 ## Day to day
 
 - **Adding events and links:** sign in with an `ADMIN_EMAILS` account, then tap **Edit events**. You can add events for any date, months ahead if you like. Each event has a ticket link and an Instagram link, and you can tick the communities that run it. Click **Save** and the ⓘ button shows them for everyone straight away. If a link has no `https://`, the app adds it, and tracking bits like `utm_…` and `fbclid` are removed.
-- **Communities:** the crews, brands and collectives behind events. Manage them under **Edit events → Communities**. Each has a name and an Instagram link, and can be part of one bigger community, like V8, One Room and Void House under Group Collective. An event can be run by several communities. Deleting a community keeps its events.
+- **Communities:** the crews, brands and collectives behind events. Manage them under **Edit events → Communities**. Each has a name and an Instagram link, and can be part of one bigger community, like a crew under the collective that runs it. An event can be run by several communities. Deleting a community keeps its events.
 - **Deleting an event** also removes everyone's picks for it.
 - **Past events:** the edit page shows upcoming events. Tap **Show past events too** to fix an old one.
 - **How far back the calendar goes:** from the 1st of last month onward. Older events and picks stay in the database, but the page doesn't load them, so it stays fast as the years go by. Change `PAST_MONTHS` in `lib/dates.ts` to show more.
