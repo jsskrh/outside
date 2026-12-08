@@ -20,3 +20,9 @@ export async function upsertGoogleUser(p: {
   if (!user) throw new Error("Could not save user");
   return user._id.toHexString();
 }
+
+/** True if an owner removed and blocked this Google account. */
+export async function isBlocked(googleId: string): Promise<boolean> {
+  const { blocks } = await collections();
+  return !!(await blocks.findOne({ googleId }));
+}

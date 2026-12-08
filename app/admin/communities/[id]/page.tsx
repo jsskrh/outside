@@ -35,7 +35,7 @@ async function Community({ params }: Pick<PageProps<"/admin/communities/[id]">, 
       </form>
     );
   }
-  if (!isAdmin(me)) return <p className="muted">Only the organiser can edit communities.</p>;
+  if (!(await isAdmin(me))) return <p className="muted">Only admins can edit communities.</p>;
 
   const today = todayISO();
   const [all, events] = await Promise.all([getCommunities(), getEvents(windowStart(today))]);

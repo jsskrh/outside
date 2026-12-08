@@ -71,6 +71,9 @@ Every push to the main branch redeploys automatically.
 - **Adding events and links:** sign in with an `ADMIN_EMAILS` account, then tap **Edit events**. You can add events for any date, months ahead if you like. Each event has a ticket link and an Instagram link, and you can tick the communities that run it. Click **Save** and the ⓘ button shows them for everyone straight away. If a link has no `https://`, the app adds it, and tracking bits like `utm_…` and `fbclid` are removed.
 - **Times and venues:** each event can have a start time, end time and venue. They show in the ⓘ details (the venue opens in Google Maps), and events on the same day are listed by start time, with after-midnight sets last.
 - **Repeating events:** when adding an event, pick "Repeats every week" or "every 2 weeks" and a last date. Each repeat is a normal event you can edit on its own. "Delete this and later repeats" removes a repeat and every one after it.
+- **Owners and admins:** owners are the emails in `ADMIN_EMAILS` and can do everything. On **Edit events → People**, an owner can add admins by email (they can be added before they first sign in). Admins can edit events and communities and handle suggestions, but can't manage people.
+- **Suggestions:** any signed-in member can send an event from **Suggest an event** (linked at the bottom of the calendar). Admins see them on **Edit events → Suggestions**, can fix the details, and add them in one click or dismiss them. The ✎ button shows a dot when some are waiting. Members see what happened to theirs on the Suggest page.
+- **Members:** **People** lists everyone who has signed in, with when they joined, when they were last active, and whose calendars they can see. **Remove** deletes an account and its sharing; **Remove and block** also stops that Google account from signing in again, until it's unblocked.
 - **Tagging events from a community:** on **Communities**, tap **Pick events** on a community to tick every event it runs in one list, then save.
 - **Communities:** the crews, brands and collectives behind events. Manage them under **Edit events → Communities**. Each has a name and an Instagram link, and can be part of one bigger community, like a crew under the collective that runs it. An event can be run by several communities. Deleting a community keeps its events.
 - **Deleting an event** also removes everyone's picks for it.
@@ -95,7 +98,8 @@ Every push to the main branch redeploys automatically.
 | `app/friends/` | Share link, who can see you, whose calendars you can see |
 | `app/s/[token]/` | The page a share link opens |
 | `app/privacy/`, `app/terms/` | Privacy policy and terms of service |
-| `app/admin/` | Add and edit events |
+| `app/admin/` | Add and edit events, communities, suggestions and people |
+| `app/suggest/` | Where members suggest events |
 | `app/actions.ts` | Every write (picks, sharing, events). Each one checks who is signed in. |
 | `auth.ts` | Google sign-in (Auth.js) |
 | `lib/mongo.ts` | Database connection, indexes and the first-run event load |
@@ -111,6 +115,9 @@ MongoDB collections in `outside`:
 | `users` | Google ID, name, photo, share-link code |
 | `events` | Date, name, type, ticket link, Instagram link, communities |
 | `communities` | Name, Instagram link, parent community |
+| `admins` | Emails of admins added in the app (owners come from `ADMIN_EMAILS`) |
+| `suggestions` | Events members suggested, and what happened to them |
+| `blocks` | Google accounts that can't sign in |
 | `picks` | Who picked which event, and whether it's "want" or "ticket" |
 | `shares` | Who can see whose calendar: `ownerId` lets `viewerId` see it |
 | `meta` | Markers that stop the starting data being loaded twice |

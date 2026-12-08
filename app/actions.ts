@@ -9,9 +9,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
 import { addDays, isValidISODate, isValidTime, parseISODate, toISODate } from "@/lib/dates";
-import { normalizeLink } from "@/lib/links";
+import { isInstagram, normalizeLink } from "@/lib/links";
 import { collections, communityKey, isDuplicateKey } from "@/lib/mongo";
-import { getMe, isAdmin, toObjectId } from "@/lib/session";
+import { getMe, isAdmin, isOwner, isOwnerEmail, toObjectId } from "@/lib/session";
 import { EVENT_TYPES, STATUSES, type EventType, type Status } from "@/lib/types";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string } | null;
@@ -50,15 +50,22 @@ export async function signOutAction() {
 
 /** Deletes the signed-in user's account, picks, share link and every sharing
  *  connection in either direction, then signs them out. */
+/** Removes a user and everything tied to them: picks, sharing in both
+ *  directions, and their suggestions. */
+async function deleteUserData(userId: ObjectId) {
+  const { users, picks, shares, suggestions } = await collections();
+  await Promise.all([
+    picks.deleteMany({ userId }),
+    shares.deleteMany({ $or: [{ ownerId: userId }, { viewerId: userId }] }),
+    suggestions.deleteMany({ userId }),
+  ]);
+  await users.deleteOne({ _id: userId });
+}
+
 export async function deleteAccount() {
   const me = await getMe();
   if (me) {
-    const { users, picks, shares } = await collections();
-    await Promise.all([
-      picks.deleteMany({ userId: me._id }),
-      shares.deleteMany({ $or: [{ ownerId: me._id }, { viewerId: me._id }] }),
-    ]);
-    await users.deleteOne({ _id: me._id });
+    await deleteUserData(me._id);
     refreshAll();
   }
   await signOut({ redirectTo: "/?deleted=1" });
@@ -228,7 +235,7 @@ function readRepeatDates(fd: FormData, first: string) {
 
 async function requireAdmin() {
   const me = await getMe();
-  return isAdmin(me) ? me : null;
+  return (await isAdmin(me)) ? me : null;
 }
 
 async function nextOrder(date: string) {
@@ -390,4 +397,153 @@ export async function setCommunityEvents(_prev: ActionResult, fd: FormData): Pro
   if (off.length) await events.updateMany({ _id: { $in: off } }, { $pull: { communityIds: id } });
   refreshAll();
   return { ok: true, message: `Saved. ${community.name} is on ${on.length} ${on.length === 1 ? "event" : "events"} here.` };
+}
+
+// ---------- owners: admins and members ----------
+
+async function requireOwner() {
+  const me = await getMe();
+  return isOwner(me) ? me : null;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function addAdmin(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireOwner();
+  if (!me) return fail("Only owners can add admins.");
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL.test(email) || email.length > 200) return fail("Enter the Google email they sign in with.");
+  if (isOwnerEmail(email)) return fail("That's an owner already.");
+  const { admins } = await collections();
+  try {
+    await admins.insertOne({ email, addedBy: me._id, createdAt: new Date() } as never);
+  } catch (e) {
+    if (isDuplicateKey(e)) return fail("They're already an admin.");
+    throw e;
+  }
+  refreshAll();
+  return { ok: true, message: `${email} is now an admin` };
+}
+
+export async function removeAdmin(fd: FormData) {
+  if (!(await requireOwner())) return;
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const { admins } = await collections();
+  await admins.deleteOne({ email });
+  refreshAll();
+}
+
+/** Removes a member's account and sharing. With block=1, they also can't
+ *  sign in again until unblocked. Owners and yourself can't be removed. */
+export async function removeMember(fd: FormData) {
+  const me = await requireOwner();
+  if (!me) return;
+  const id = toObjectId(fd.get("userId"));
+  if (!id || id.equals(me._id)) return;
+  const { users, admins, blocks } = await collections();
+  const user = await users.findOne({ _id: id });
+  if (!user || isOwner(user)) return;
+  if (fd.get("block") === "1") {
+    await blocks.updateOne(
+      { googleId: user.googleId },
+      { $setOnInsert: { email: user.email, name: user.name, blockedBy: me._id, createdAt: new Date() } },
+      { upsert: true },
+    );
+  }
+  await admins.deleteOne({ email: user.email.toLowerCase() });
+  await deleteUserData(id);
+  refreshAll();
+}
+
+export async function unblock(fd: FormData) {
+  if (!(await requireOwner())) return;
+  const id = toObjectId(fd.get("id"));
+  if (!id) return;
+  const { blocks } = await collections();
+  await blocks.deleteOne({ _id: id });
+  refreshAll();
+}
+
+// ---------- suggestions ----------
+
+const MAX_PENDING_PER_PERSON = 10;
+
+function readSuggestionForm(fd: FormData) {
+  const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ");
+  const date = String(fd.get("date") ?? "").trim();
+  const type = String(fd.get("type") ?? "");
+  const note = String(fd.get("note") ?? "").trim();
+  if (!name || name.length > 120) return fail("Name must be 1 to 120 characters.");
+  if (!isValidISODate(date)) return fail("Pick a date.");
+  if (!EVENT_TYPES.includes(type as EventType)) return fail("Pick a type.");
+  if (note.length > 300) return fail("Keep the note under 300 characters.");
+  const link = readLink(fd, "url", "link");
+  if (!link.ok) return link;
+  return { ok: true as const, value: { name, date, type: type as EventType, url: link.value, note } };
+}
+
+/** Any signed-in member can suggest an event for admins to review. */
+export async function suggestEvent(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await getMe();
+  if (!me) return fail("Sign in to suggest an event.");
+  const form = readSuggestionForm(fd);
+  if (!form.ok) return form;
+  const { suggestions } = await collections();
+  const pending = await suggestions.countDocuments({ userId: me._id, status: "pending" });
+  if (pending >= MAX_PENDING_PER_PERSON) {
+    return fail(`You have ${pending} suggestions waiting. Give the admins a moment to catch up.`);
+  }
+  await suggestions.insertOne({ ...form.value, userId: me._id, status: "pending", createdAt: new Date() } as never);
+  refreshAll();
+  return { ok: true, message: `Thanks! ${form.value.name} is with the admins.` };
+}
+
+/** Adds a suggestion to the calendar, with any edits the admin made. A link
+ *  goes in as the Instagram link if it's an Instagram page, otherwise as the
+ *  ticket link. */
+export async function addSuggestion(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (!me) return fail("Only admins can add suggestions.");
+  const id = toObjectId(fd.get("id"));
+  if (!id) return fail("Unknown suggestion.");
+  const form = readSuggestionForm(fd);
+  if (!form.ok) return form;
+  const { suggestions, events } = await collections();
+  const suggestion = await suggestions.findOne({ _id: id, status: "pending" });
+  if (!suggestion) return fail("Someone already handled this one.");
+  const { name, date, type, url } = form.value;
+  const insta = isInstagram(url);
+  const r = await events.insertOne({
+    date,
+    name,
+    type,
+    ticketUrl: insta ? "" : url,
+    instagramUrl: insta ? url : "",
+    communityIds: [],
+    startTime: "",
+    endTime: "",
+    venue: "",
+    seriesId: null,
+    order: await nextOrder(date),
+    createdAt: new Date(),
+  } as never);
+  await suggestions.updateOne(
+    { _id: id },
+    { $set: { status: "added", eventId: r.insertedId, handledBy: me._id, handledAt: new Date() } },
+  );
+  refreshAll();
+  return { ok: true, message: `Added ${name}. Edit it on Edit events to add more.` };
+}
+
+export async function dismissSuggestion(fd: FormData) {
+  const me = await requireAdmin();
+  if (!me) return;
+  const id = toObjectId(fd.get("id"));
+  if (!id) return;
+  const { suggestions } = await collections();
+  await suggestions.updateOne(
+    { _id: id, status: "pending" },
+    { $set: { status: "dismissed", handledBy: me._id, handledAt: new Date() } },
+  );
+  refreshAll();
 }

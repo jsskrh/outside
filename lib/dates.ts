@@ -121,3 +121,16 @@ export function isValidISODate(d: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
   return toISODate(parseISODate(d)) === d;
 }
+
+/** "just now", "today", "yesterday", "5 days ago", or "12 Nov 2026" for a
+ *  past ISO timestamp. */
+export function formatAgo(iso: string, now = Date.now()): string {
+  const ms = now - new Date(iso).getTime();
+  const hours = ms / 3_600_000;
+  if (hours < 1) return "just now";
+  if (hours < 24) return "today";
+  if (hours < 48) return "yesterday";
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} days ago`;
+  return formatDay(iso.slice(0, 10), true).replace(/^\w+ /, "");
+}

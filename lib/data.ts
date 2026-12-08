@@ -1,7 +1,14 @@
 import "server-only";
 import { ObjectId } from "mongodb";
-import { collections, isDuplicateKey, type CommunityDoc, type EventDoc, type UserDoc } from "./mongo";
-import type { Community, Friend, Person, Picks, PlannerEvent } from "./types";
+import {
+  collections,
+  isDuplicateKey,
+  type CommunityDoc,
+  type EventDoc,
+  type SuggestionStatus,
+  type UserDoc,
+} from "./mongo";
+import type { Community, EventType, Friend, Person, Picks, PlannerEvent } from "./types";
 
 export function toEvent(e: EventDoc): PlannerEvent {
   return {
@@ -152,4 +159,124 @@ export async function getGoingCounts(eventIds: string[]): Promise<Record<string,
     ])
     .toArray();
   return Object.fromEntries(rows.map((r) => [r._id.toHexString(), r.n]));
+}
+
+// ---------- owners: people, admins, blocks ----------
+
+export type Member = Person & {
+  email: string;
+  joined: string; // ISO timestamp
+  lastActive: string; // ISO timestamp
+  picks: number;
+  /** Whose calendars they can see, and who can see theirs. */
+  sees: string[];
+  seenBy: string[];
+};
+
+/** Everyone who has signed up, newest first, with enough context to spot
+ *  someone who shouldn't be here. */
+export async function getMembers(): Promise<Member[]> {
+  const { users, picks, shares } = await collections();
+  const [docs, pickCounts, allShares] = await Promise.all([
+    users.find().sort({ createdAt: -1 }).toArray(),
+    picks.aggregate<{ _id: ObjectId; n: number }>([{ $group: { _id: "$userId", n: { $sum: 1 } } }]).toArray(),
+    shares.find().toArray(),
+  ]);
+  const name = new Map(docs.map((u) => [u._id.toHexString(), u.name || "Friend"]));
+  const count = new Map(pickCounts.map((r) => [r._id.toHexString(), r.n]));
+  return docs.map((u) => {
+    const id = u._id.toHexString();
+    const names = (ids: ObjectId[]) => ids.map((x) => name.get(x.toHexString())).filter((n): n is string => !!n);
+    return {
+      ...toPerson(u),
+      email: u.email,
+      joined: u.createdAt.toISOString(),
+      lastActive: (u.lastSeenAt ?? u.lastSignInAt ?? u.createdAt).toISOString(),
+      picks: count.get(id) ?? 0,
+      sees: names(allShares.filter((s) => s.viewerId.equals(u._id)).map((s) => s.ownerId)),
+      seenBy: names(allShares.filter((s) => s.ownerId.equals(u._id)).map((s) => s.viewerId)),
+    };
+  });
+}
+
+export type AdminEntry = { email: string; name: string | null; added: string };
+
+export async function getAdmins(): Promise<AdminEntry[]> {
+  const { admins, users } = await collections();
+  const docs = await admins.find().sort({ createdAt: 1 }).toArray();
+  const people = docs.length ? await users.find({ email: { $in: docs.map((a) => a.email) } }).toArray() : [];
+  return docs.map((a) => ({
+    email: a.email,
+    name: people.find((u) => u.email.toLowerCase() === a.email)?.name ?? null,
+    added: a.createdAt.toISOString(),
+  }));
+}
+
+export type BlockEntry = { id: string; name: string; email: string; blocked: string };
+
+export async function getBlocks(): Promise<BlockEntry[]> {
+  const { blocks } = await collections();
+  const docs = await blocks.find().sort({ createdAt: -1 }).toArray();
+  return docs.map((b) => ({ id: b._id.toHexString(), name: b.name, email: b.email, blocked: b.createdAt.toISOString() }));
+}
+
+// ---------- suggestions ----------
+
+export type Suggestion = {
+  id: string;
+  name: string;
+  date: string;
+  type: EventType;
+  url: string;
+  note: string;
+  status: SuggestionStatus;
+  by: string; // suggester's name
+  created: string;
+  handled: string | null; // when an admin added or dismissed it
+};
+
+export async function getSuggestions(status: SuggestionStatus | "handled", limit = 50): Promise<Suggestion[]> {
+  const { suggestions, users } = await collections();
+  const docs = await suggestions
+    .find(status === "handled" ? { status: { $ne: "pending" } } : { status })
+    .sort(status === "handled" ? { handledAt: -1 } : { createdAt: 1 })
+    .limit(limit)
+    .toArray();
+  const ids = [...new Set(docs.map((d) => d.userId.toHexString()))].map((x) => new ObjectId(x));
+  const people = ids.length ? await users.find({ _id: { $in: ids } }).toArray() : [];
+  return docs.map((d) => ({
+    id: d._id.toHexString(),
+    name: d.name,
+    date: d.date,
+    type: d.type,
+    url: d.url,
+    note: d.note,
+    status: d.status,
+    by: people.find((u) => u._id.equals(d.userId))?.name ?? "Someone",
+    created: d.createdAt.toISOString(),
+    handled: d.handledAt?.toISOString() ?? null,
+  }));
+}
+
+export async function countPendingSuggestions(): Promise<number> {
+  const { suggestions } = await collections();
+  return suggestions.countDocuments({ status: "pending" });
+}
+
+/** One member's own suggestions, newest first. */
+export async function getMySuggestions(userId: ObjectId): Promise<Suggestion[]> {
+  const { suggestions } = await collections();
+  const docs = await suggestions.find({ userId }).sort({ createdAt: -1 }).limit(20).toArray();
+  return docs.map((d) => ({
+    id: d._id.toHexString(),
+    name: d.name,
+    date: d.date,
+    type: d.type,
+    url: d.url,
+    note: d.note,
+    status: d.status,
+    by: "",
+    created: d.createdAt.toISOString(),
+    handled: d.handledAt?.toISOString() ?? null,
+  }));
 }

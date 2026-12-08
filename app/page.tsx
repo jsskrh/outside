@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getPlanner, toPerson } from "@/lib/data";
+import { countPendingSuggestions, getPlanner, toPerson } from "@/lib/data";
 import { todayISO, windowStart } from "@/lib/dates";
 import { getMe, isAdmin } from "@/lib/session";
 import Planner from "./Planner";
@@ -17,6 +17,8 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
   await connection(); // per-request: reads the session cookie and the database
   const [sp, me] = await Promise.all([searchParams, getMe()]);
   const today = todayISO();
+  const admin = await isAdmin(me);
+  const waiting = admin ? await countPendingSuggestions() : 0;
   const { events, communities, myPicks, friends } = await getPlanner(me, windowStart(today));
   const view = typeof sp.view === "string" ? sp.view : null;
   const toast = sp.deleted === "1" ? "Your account was deleted." : null;
@@ -24,7 +26,7 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
     <Planner
       events={events}
       communities={communities}
-      me={me ? { ...toPerson(me), isAdmin: isAdmin(me) } : null}
+      me={me ? { ...toPerson(me), isAdmin: admin, waiting } : null}
       initialPicks={myPicks}
       friends={friends}
       today={today}

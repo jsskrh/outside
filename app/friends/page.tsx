@@ -165,7 +165,7 @@ async function Friends() {
       <section className="card">
         <h2>Your data</h2>
         <p className="muted">
-          Outside keeps your name, email, photo, picks and who you share with. See the{" "}
+          Outside keeps your name, email, photo, picks, who you share with and any events you suggest. See the{" "}
           <Link href="/privacy">privacy policy</Link> for who can see what, and the <Link href="/terms">terms</Link>.
         </p>
         <form action={deleteAccount} className="actions">

@@ -32,6 +32,45 @@ export type UserDoc = {
   shareToken?: string;
   createdAt: Date;
   lastSignInAt: Date;
+  /** Updated at most once an hour while they use the app. */
+  lastSeenAt?: Date;
+};
+
+/** Someone given admin rights in the app, by email, so they can be added
+ *  before they first sign in. Owners (ADMIN_EMAILS) aren't stored here. */
+export type AdminDoc = {
+  _id: ObjectId;
+  email: string; // lower case
+  addedBy: ObjectId;
+  createdAt: Date;
+};
+
+export type SuggestionStatus = "pending" | "added" | "dismissed";
+
+/** An event a member suggested, waiting for an admin. */
+export type SuggestionDoc = {
+  _id: ObjectId;
+  userId: ObjectId;
+  name: string;
+  date: string; // YYYY-MM-DD
+  type: EventType;
+  url: string;
+  note: string;
+  status: SuggestionStatus;
+  eventId?: ObjectId; // the event it became, once added
+  handledBy?: ObjectId;
+  handledAt?: Date;
+  createdAt: Date;
+};
+
+/** Someone an owner removed and blocked from signing in again. */
+export type BlockDoc = {
+  _id: ObjectId;
+  googleId: string;
+  email: string;
+  name: string;
+  blockedBy: ObjectId;
+  createdAt: Date;
 };
 
 export type EventDoc = {
@@ -122,6 +161,9 @@ export async function collections() {
     picks: d.collection<PickDoc>("picks"),
     shares: d.collection<ShareDoc>("shares"),
     communities: d.collection<CommunityDoc>("communities"),
+    admins: d.collection<AdminDoc>("admins"),
+    suggestions: d.collection<SuggestionDoc>("suggestions"),
+    blocks: d.collection<BlockDoc>("blocks"),
   };
 }
 
@@ -143,6 +185,10 @@ async function setup(d: Db) {
     d.collection("shares").createIndex({ viewerId: 1 }),
     d.collection("events").createIndex({ communityIds: 1 }),
     d.collection("communities").createIndex({ nameKey: 1 }, { unique: true }),
+    d.collection("admins").createIndex({ email: 1 }, { unique: true }),
+    d.collection("suggestions").createIndex({ status: 1, createdAt: -1 }),
+    d.collection("suggestions").createIndex({ userId: 1, createdAt: -1 }),
+    d.collection("blocks").createIndex({ googleId: 1 }, { unique: true }),
   ]);
 
   await seedEvents(d);

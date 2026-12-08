@@ -67,7 +67,7 @@ export default function TermsPage() {
         <li>overload the app, or scrape it with bots or scripts</li>
         <li>use it to harass anyone, or pretend to be someone else</li>
       </ul>
-      <p>We may remove accounts that break these rules.</p>
+      <p>We may remove or block accounts that break these rules.</p>
 
       <h2>No guarantees</h2>
       <p>

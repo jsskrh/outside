@@ -34,7 +34,7 @@ async function Communities() {
       </form>
     );
   }
-  if (!isAdmin(me)) return <p className="muted">Only the organiser can edit communities.</p>;
+  if (!(await isAdmin(me))) return <p className="muted">Only admins can edit communities.</p>;
 
   const [all, counts] = await Promise.all([getCommunities(), getCommunityEventCounts()]);
   const parentIds = new Set(all.map((c) => c.parentId).filter(Boolean));

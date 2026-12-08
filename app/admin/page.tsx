@@ -3,9 +3,9 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
-import { getCommunities, getEvents, getGoingCounts } from "@/lib/data";
+import { countPendingSuggestions, getCommunities, getEvents, getGoingCounts } from "@/lib/data";
 import { formatDay, monthKey, monthName, todayISO } from "@/lib/dates";
-import { getMe, isAdmin } from "@/lib/session";
+import { getMe, isAdmin, isOwner } from "@/lib/session";
 import type { PlannerEvent } from "@/lib/types";
 import { EventForm } from "./EventForm";
 
@@ -36,14 +36,18 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
       </form>
     );
   }
-  if (!isAdmin(me)) {
-    return <p className="muted">Only the organiser can edit events.</p>;
+  if (!(await isAdmin(me))) {
+    return <p className="muted">Only admins can edit events.</p>;
   }
 
   // Upcoming events by default; ?past=1 adds everything before today too.
   const today = todayISO();
   const showPast = sp.past === "1";
-  const [events, communities] = await Promise.all([getEvents(showPast ? undefined : today), getCommunities()]);
+  const [events, communities, waiting] = await Promise.all([
+    getEvents(showPast ? undefined : today),
+    getCommunities(),
+    countPendingSuggestions(),
+  ]);
   const counts = await getGoingCounts(events.map((e) => e.id));
   const days = new Map<string, PlannerEvent[]>();
   for (const e of events) days.set(e.date, [...(days.get(e.date) ?? []), e]);
@@ -66,6 +70,14 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
         <Link className="pill" href="/admin/communities">
           Communities ({communities.length})
         </Link>
+        <Link className={`pill ${waiting ? "pri" : ""}`} href="/admin/suggestions">
+          Suggestions{waiting ? ` (${waiting} waiting)` : ""}
+        </Link>
+        {isOwner(me) && (
+          <Link className="pill" href="/admin/people">
+            People
+          </Link>
+        )}
         <Link className="pill ghost" href={showPast ? "/admin" : "/admin?past=1"}>
           {showPast ? "Hide past events" : "Show past events too"}
         </Link>

@@ -33,7 +33,8 @@ import {
   type Status,
 } from "@/lib/types";
 
-type Me = Person & { isAdmin: boolean };
+/** waiting: suggestions waiting for an admin (0 for everyone else). */
+type Me = Person & { isAdmin: boolean; waiting: number };
 type Filter = "all" | "going" | "ticket" | "need" | "friends";
 type View = "list" | "grid";
 type SignInReason = "save" | "share";
@@ -631,9 +632,18 @@ export default function Planner({
             {me ? (
               <>
                 {me.isAdmin && (
-                  <Link className="pill ghost" href="/admin" aria-label="Edit events">
+                  <Link
+                    className="pill ghost"
+                    href={me.waiting ? "/admin/suggestions" : "/admin"}
+                    aria-label={
+                      me.waiting
+                        ? `Edit events, ${me.waiting} ${plural(me.waiting, "suggestion", "suggestions")} waiting`
+                        : "Edit events"
+                    }
+                  >
                     <span className="long">Edit events</span>
                     <span className="short glyph" aria-hidden>✎</span>
+                    {me.waiting > 0 && <i className="dot" aria-hidden />}
                   </Link>
                 )}
                 <Link className="pill" href="/friends">
@@ -754,6 +764,10 @@ export default function Planner({
 
       <div id="grid">{grid}</div>
       <div id="list">{list}</div>
+
+      <p className="suggest">
+        Missing something? <Link href="/suggest">Suggest an event →</Link>
+      </p>
 
       <footer className="foot">
         {me && (

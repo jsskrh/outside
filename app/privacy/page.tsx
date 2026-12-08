@@ -35,8 +35,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <b>What you do in Outside:</b> the events you mark as &ldquo;want to go&rdquo; or &ldquo;got ticket&rdquo;,
-          your share link if you make one, who can see your calendar, whose calendars you can see, and when you joined
-          and last signed in.
+          your share link if you make one, who can see your calendar, whose calendars you can see, any events you
+          suggest (with your note), and when you joined and were last active.
         </li>
         <li>
           <b>Technical logs:</b> Vercel, which hosts Outside, handles every request and may keep short-lived logs with
@@ -62,8 +62,15 @@ export default function PrivacyPage() {
           <b>Your email address</b> is never shown to other people in Outside.
         </li>
         <li>
-          <b>The organiser</b> who edits events sees how many people marked each event, not who. Because they run the
-          database, they can technically see everything stored in it. They don&rsquo;t sell it or pass it on.
+          <b>Admins</b>, the people who help edit events, see how many people marked each event, not who. They also
+          see the events you suggest, with your name.
+        </li>
+        <li>
+          <b>Owners</b>, the people who run Outside, can see the list of members: names, emails, when each person
+          joined and was last active, how many events they&rsquo;ve picked, and whose calendars they can see. This is
+          to keep Outside safe, for example to remove a stranger who got hold of someone&rsquo;s share link. Owners can
+          remove or block accounts. Because they run the database, they can technically see everything stored in it.
+          They don&rsquo;t sell it or pass it on.
         </li>
       </ul>
 
@@ -105,7 +112,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <b>Delete your account</b> on the <Link href="/friends">Friends</Link> page. This immediately removes your
-          account, all your picks, your share link and every sharing connection. It can&rsquo;t be undone.
+          account, all your picks, your share link, every sharing connection and your suggestions. It can&rsquo;t be
+          undone.
         </li>
         <li>
           <b>Remove Outside&rsquo;s access</b> to your Google account at{" "}
