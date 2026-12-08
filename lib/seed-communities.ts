@@ -247,3 +247,7 @@ export const SEED_EVENT_LINKS_2: SeedEventLinks[] = [
   { name: "House of Assembly", ticketUrl: LITMAS_TICKETS },
   { name: "Insert Nights: Litmas", ticketUrl: LITMAS_TICKETS },
 ];
+
+export const SEED_EVENT_LINKS_3: SeedEventLinks[] = [
+  { name: "Rave on the Beach", ticketUrl: "https://www.eventporte.com/rotb" },
+];
