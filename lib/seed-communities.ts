@@ -171,3 +171,11 @@ export const SEED_COMMUNITIES_7: SeedCommunity[] = [
     events: [{ name: "Gravity Service" }],
   },
 ];
+
+export const SEED_COMMUNITIES_8: SeedCommunity[] = [
+  {
+    name: "Kora House",
+    instagramUrl: "https://www.instagram.com/kora.house.africa/",
+    events: [{ name: "Kora House" }],
+  },
+];

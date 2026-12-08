@@ -9,6 +9,7 @@ import {
   SEED_COMMUNITIES_5,
   SEED_COMMUNITIES_6,
   SEED_COMMUNITIES_7,
+  SEED_COMMUNITIES_8,
   type SeedCommunity,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
@@ -140,6 +141,7 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:communities-5", () => seedCommunities(d, SEED_COMMUNITIES_5));
   await runOnce(d, "seeded:communities-6", () => seedCommunities(d, SEED_COMMUNITIES_6));
   await runOnce(d, "seeded:communities-7", () => seedCommunities(d, SEED_COMMUNITIES_7));
+  await runOnce(d, "seeded:communities-8", () => seedCommunities(d, SEED_COMMUNITIES_8));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
