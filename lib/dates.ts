@@ -1,0 +1,95 @@
+// Date helpers shared by server and browser. Everything works on
+// "YYYY-MM-DD" strings in UTC so the server (UTC on Vercel) and a phone in
+// Lagos render identical HTML.
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export const TIME_ZONE = "Africa/Lagos";
+
+export function parseISODate(d: string): Date {
+  const [y, m, day] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day));
+}
+
+export function toISODate(t: Date): string {
+  return t.toISOString().slice(0, 10);
+}
+
+export function addDays(t: Date, n: number): Date {
+  return new Date(t.getTime() + n * 86_400_000);
+}
+
+/** 0 = Monday … 6 = Sunday */
+export function weekdayIndex(t: Date): number {
+  return (t.getUTCDay() + 6) % 7;
+}
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** "Fri 27 Nov", or "Fri 27 Nov 2026" with the year */
+export function formatDay(d: string, withYear = false): string {
+  const t = parseISODate(d);
+  const day = `${WEEKDAYS[t.getUTCDay()]} ${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}`;
+  return withYear ? `${day} ${t.getUTCFullYear()}` : day;
+}
+
+/** "27 Nov" */
+export function formatShort(t: Date): string {
+  return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}`;
+}
+
+/** The Monday on or before a date, as YYYY-MM-DD. */
+export function weekStart(d: string): string {
+  const t = parseISODate(d);
+  return toISODate(addDays(t, -weekdayIndex(t)));
+}
+
+// Months are "YYYY-MM" keys, which sort and compare as plain strings.
+
+export function monthKey(d: string): string {
+  return d.slice(0, 7);
+}
+
+/** ("2026-12", 1) → "2027-01" */
+export function addMonths(key: string, n: number): string {
+  const [y, m] = key.split("-").map(Number);
+  return toISODate(new Date(Date.UTC(y, m - 1 + n, 1))).slice(0, 7);
+}
+
+/** "2026-12" → "December" */
+export function monthName(key: string): string {
+  return MONTH_NAMES[Number(key.slice(5, 7)) - 1];
+}
+
+/** "2026-12" → "December 2026" */
+export function formatMonth(key: string): string {
+  return `${monthName(key)} ${key.slice(0, 4)}`;
+}
+
+/** How many whole months before this one the calendar still shows. */
+export const PAST_MONTHS = 1;
+
+/** The earliest date the calendar loads: the 1st of last month. Older events
+ *  stay in the database but aren't sent to the page. */
+export function windowStart(today: string): string {
+  return `${addMonths(monthKey(today), -PAST_MONTHS)}-01`;
+}
+
+/** Today's date in Lagos, as YYYY-MM-DD. */
+export function todayISO(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+export function isValidISODate(d: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  return toISODate(parseISODate(d)) === d;
+}

@@ -1,0 +1,167 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import {
+  createShareLink,
+  removeViewer,
+  resetShareLink,
+  shareBack,
+  signInWithGoogle,
+  signOutAction,
+  stopViewing,
+} from "@/app/actions";
+import { Avatar, firstName } from "@/components/Avatar";
+import { ConfirmButton } from "@/components/ConfirmButton";
+import { getConnections, toPerson } from "@/lib/data";
+import { getMe } from "@/lib/session";
+import { ShareLink } from "./ShareLink";
+
+export const metadata: Metadata = { title: "Friends · Outside" };
+
+export default function FriendsPage() {
+  return (
+    <main className="page">
+      <Link className="back" href="/">
+        ← Back to calendar
+      </Link>
+      <h1>Friends</h1>
+      <Suspense fallback={<p className="muted">Loading…</p>}>
+        <Friends />
+      </Suspense>
+    </main>
+  );
+}
+
+async function origin() {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+async function Friends() {
+  await connection();
+  const meDoc = await getMe();
+  if (!meDoc) {
+    return (
+      <section className="card">
+        <h2>Sign in first</h2>
+        <p className="muted">Sign in to share your calendar and see your friends&rsquo; plans.</p>
+        <form action={signInWithGoogle} className="actions">
+          <input type="hidden" name="redirectTo" value="/friends" />
+          <button className="pill pri big">Sign in with Google</button>
+        </form>
+      </section>
+    );
+  }
+
+  const me = toPerson(meDoc);
+  const [{ viewers, canSee }, base] = await Promise.all([getConnections(meDoc), origin()]);
+  const link = meDoc.shareToken ? `${base}/s/${meDoc.shareToken}` : null;
+
+  return (
+    <>
+      <section className="card">
+        <h2>Share your calendar</h2>
+        <p className="muted">
+          Nobody can see your picks until you send them your link. Anyone who opens it and signs in can see your
+          calendar.
+        </p>
+        {link ? (
+          <>
+            <ShareLink url={link} name={firstName(me.name)} />
+            <form action={resetShareLink} className="actions">
+              <ConfirmButton
+                className="pill ghost"
+                message="Reset your link? The old link will stop working for anyone who hasn't opened it yet. People who can already see your calendar keep access."
+              >
+                Reset link
+              </ConfirmButton>
+            </form>
+          </>
+        ) : (
+          <form action={createShareLink} className="actions">
+            <button className="pill pri big">Create my share link</button>
+          </form>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Who can see your calendar</h2>
+        {viewers.length ? (
+          <>
+            <ul className="people">
+              {viewers.map((v) => (
+                <li key={v.id}>
+                  <Avatar person={v} size="lg" />
+                  <span className="nm">{v.name}</span>
+                  <form action={removeViewer}>
+                    <input type="hidden" name="userId" value={v.id} />
+                    <ConfirmButton className="pill ghost bad" message={`Stop sharing your calendar with ${v.name}?`}>
+                      Remove
+                    </ConfirmButton>
+                  </form>
+                </li>
+              ))}
+            </ul>
+            <p className="muted">
+              {link
+                ? "Someone you remove can get back in with your current link. Reset the link to stop that."
+                : "Someone you remove can only get back in if you send them a new link."}
+            </p>
+          </>
+        ) : (
+          <p className="muted">No one yet.</p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Calendars you can see</h2>
+        {canSee.length ? (
+          <ul className="people">
+            {canSee.map((p) => (
+              <li key={p.id}>
+                <Avatar person={p} size="lg" />
+                <span className="nm">
+                  {p.name}
+                  <small>{p.sharesBack ? "Can see yours too" : "Can't see yours"}</small>
+                </span>
+                <Link className="pill" href={`/?view=${p.id}`}>
+                  View
+                </Link>
+                {!p.sharesBack && (
+                  <form action={shareBack}>
+                    <input type="hidden" name="userId" value={p.id} />
+                    <input type="hidden" name="back" value="/friends" />
+                    <button className="pill">Share mine back</button>
+                  </form>
+                )}
+                <form action={stopViewing}>
+                  <input type="hidden" name="userId" value={p.id} />
+                  <ConfirmButton
+                    className="pill ghost"
+                    message={`Hide ${p.name}'s calendar? You'll need their link again to see it.`}
+                  >
+                    Hide
+                  </ConfirmButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">When a friend sends you their link and you open it, they&rsquo;ll show up here.</p>
+        )}
+      </section>
+
+      <form action={signOutAction} className="signedin">
+        <Avatar person={me} />
+        <span>
+          Signed in as <b>{me.name}</b>
+        </span>
+        <button className="pill ghost">Sign out</button>
+      </form>
+    </>
+  );
+}

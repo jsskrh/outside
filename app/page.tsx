@@ -1,0 +1,43 @@
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { getPlanner, toPerson } from "@/lib/data";
+import { todayISO, windowStart } from "@/lib/dates";
+import { getMe, isAdmin } from "@/lib/session";
+import Planner from "./Planner";
+
+export default function Home({ searchParams }: PageProps<"/">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <PlannerData searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
+  await connection(); // per-request: reads the session cookie and the database
+  const [sp, me] = await Promise.all([searchParams, getMe()]);
+  const today = todayISO();
+  const { events, myPicks, friends } = await getPlanner(me, windowStart(today));
+  const view = typeof sp.view === "string" ? sp.view : null;
+  return (
+    <Planner
+      events={events}
+      me={me ? { ...toPerson(me), isAdmin: isAdmin(me) } : null}
+      initialPicks={myPicks}
+      friends={friends}
+      today={today}
+      initialViewing={view}
+    />
+  );
+}
+
+function Loading() {
+  return (
+    <header>
+      <h1>
+        Outside<em>.</em>
+      </h1>
+      <div className="sub">Loading…</div>
+    </header>
+  );
+}

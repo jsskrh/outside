@@ -1,0 +1,107 @@
+# Outside
+
+Plan which raves you're going to, and see where your friends are outside.
+
+- Sign in with Google
+- Tap an event to go from undecided to want to go to got ticket
+- Tap ↗ on an event for its ticket or Instagram page
+- Share your calendar with a link. Friends who open it and sign in can see your picks, and their initials show up on the events they're going to.
+- Admins add and edit events (and their links) at `/admin`
+- Built to run all year: add events for any month, and the calendar moves month by month
+
+Built with Next.js, Auth.js (Google), and MongoDB, and hosted on Vercel's free plan.
+
+---
+
+## One-time setup
+
+You need four things: a MongoDB user, Google sign-in keys, a GitHub repo, and a Vercel project.
+
+### 1. MongoDB (Atlas)
+
+1. **Database Access → Add New Database User.**
+   - Username: `outside`. Click **Autogenerate Secure Password** and save the password somewhere.
+   - Under **Database User Privileges**, choose **Specific Privileges**, then `readWrite` on database `outside`. This keeps the app away from your other data.
+2. **Network Access → Add IP Address → Allow access from anywhere** (`0.0.0.0/0`).
+   Vercel's free plan has no fixed IP addresses, so this is required. The strong password is what protects the database.
+3. **Clusters → Connect → Drivers**: copy the connection string and put the password in it. That is your `MONGODB_URI`.
+
+You don't need to create anything else. The first time the app runs, it creates the `outside` database and its indexes, and loads the 62 starting events.
+
+### 2. Google sign-in
+
+1. Go to <https://console.cloud.google.com> and create a project, e.g. "Outside".
+2. Open **Google Auth Platform**:
+   - **Branding**: app name "Outside" and your support email.
+   - **Audience**: External. Click **Publish app**. While it's in testing mode, only test users you list by hand can sign in. Name, email and photo are basic permissions, so Google doesn't need to review the app.
+   - **Clients → Create client → Web application**:
+     - Authorized JavaScript origins:
+       `http://localhost:3000` and `https://YOUR-APP.vercel.app`
+     - Authorized redirect URIs:
+       `http://localhost:3000/api/auth/callback/google` and
+       `https://YOUR-APP.vercel.app/api/auth/callback/google`
+3. Copy the **Client ID** (`AUTH_GOOGLE_ID`) and **Client secret** (`AUTH_GOOGLE_SECRET`).
+
+You'll only know `YOUR-APP.vercel.app` after step 4. Come back and add it then.
+
+### 3. Run it on your computer (optional)
+
+```bash
+cp .env.example .env.local     # then fill in the values
+npm install
+npm run dev                    # http://localhost:3000
+```
+
+Generate `AUTH_SECRET` with `openssl rand -base64 32`. Set `ADMIN_EMAILS` to the Google email you'll sign in with, so you get the **Edit events** button.
+
+### 4. Deploy to Vercel
+
+1. Push this folder to a new **private** GitHub repo.
+2. In <https://vercel.com>, click **Add New → Project** and import the repo.
+3. Under **Environment Variables**, add `MONGODB_URI`, `MONGODB_DB`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `ADMIN_EMAILS` (same values as `.env.local`), then click **Deploy**.
+4. To get a nicer address, go to **Settings → Domains** and edit the `.vercel.app` domain (e.g. `outside-lagos.vercel.app`; plain `outside` is probably taken).
+5. Add that address to the Google client's origins and redirect URIs (step 2).
+
+Every push to the main branch redeploys automatically.
+
+---
+
+## Day to day
+
+- **Adding events and links:** sign in with an `ADMIN_EMAILS` account, then tap **Edit events**. You can add events for any date, months ahead if you like. Paste a link into any event and click **Save**. The ↗ button appears for everyone straight away. If a link has no `https://`, the app adds it.
+- **Deleting an event** also removes everyone's picks for it.
+- **Past events:** the edit page shows upcoming events. Tap **Show past events too** to fix an old one.
+- **How far back the calendar goes:** from the 1st of last month onward. Older events and picks stay in the database, but the page doesn't load them, so it stays fast as the years go by. Change `PAST_MONTHS` in `lib/dates.ts` to show more.
+- **Stats** (want to go, tickets, still to buy, days out) only count events from today on.
+- **Sharing:** **Friends → Create my share link**, then copy it or send it on WhatsApp.
+  - **Reset link** stops the old link working for anyone who hasn't opened it yet.
+  - **Remove** stops one person from seeing your calendar.
+- **Signing out** is at the bottom of the calendar and on the **Friends** page.
+- **On a phone**, use the browser's **Add to Home Screen** to get an Outside icon that opens like an app.
+- **Link previews:** shared links show `app/opengraph-image.jpg` in WhatsApp and other chats. Replace that file (1200×630) to change it.
+
+## How it fits together
+
+| Path | What it is |
+|---|---|
+| `app/page.tsx`, `app/Planner.tsx` | The calendar and list views |
+| `app/friends/` | Share link, who can see you, whose calendars you can see |
+| `app/s/[token]/` | The page a share link opens |
+| `app/admin/` | Add and edit events |
+| `app/actions.ts` | Every write (picks, sharing, events). Each one checks who is signed in. |
+| `auth.ts` | Google sign-in (Auth.js) |
+| `lib/mongo.ts` | Database connection, indexes and the first-run event load |
+| `lib/seed-events.ts` | The starting event list |
+| `app/opengraph-image.jpg`, `app/apple-icon.png`, `app/manifest.ts`, `public/icon-*.png` | Link preview image, home-screen icons and app manifest |
+
+MongoDB collections in `outside`:
+
+| Collection | What it holds |
+|---|---|
+| `users` | Google ID, name, photo, share-link code |
+| `events` | Date, name, type, link |
+| `picks` | Who picked which event, and whether it's "want" or "ticket" |
+| `shares` | Who can see whose calendar: `ownerId` lets `viewerId` see it |
+| `meta` | A marker that stops the starting events being loaded twice |
+
+You can only load your own picks plus the picks of people whose share link you've accepted. The server checks this on every request.
