@@ -231,9 +231,16 @@ export const SEED_COMMUNITIES_11: SeedCommunity[] = [
   },
 ];
 
-/** Links for events that aren't tied to a community. Each batch runs once and
- *  only fills in links that are still empty. */
-export type SeedEventLinks = { name: string; ticketUrl?: string; instagramUrl?: string };
+/** Details for events, matched by name. Each batch runs once and only fills
+ *  in fields that are still empty. Times are "HH:MM". */
+export type SeedEventLinks = {
+  name: string;
+  ticketUrl?: string;
+  instagramUrl?: string;
+  startTime?: string;
+  endTime?: string;
+  venue?: string;
+};
 
 export const SEED_EVENT_LINKS_1: SeedEventLinks[] = [
   { name: "Blak Dave & Friends", instagramUrl: "https://www.instagram.com/blak_dave/" },
@@ -250,4 +257,13 @@ export const SEED_EVENT_LINKS_2: SeedEventLinks[] = [
 
 export const SEED_EVENT_LINKS_3: SeedEventLinks[] = [
   { name: "Rave on the Beach", ticketUrl: "https://www.eventporte.com/rotb" },
+];
+
+// Times and venues from the flyers, and from event names that include them.
+export const SEED_EVENT_LINKS_4: SeedEventLinks[] = [
+  { name: "One Room: Chapter Two", startTime: "22:00", endTime: "06:30", venue: "Next Thought Studios" },
+  { name: "Blind Rave", startTime: "22:00" },
+  { name: "Kolours Extended II", startTime: "21:00" },
+  { name: "Groove Station: New Year Groove (12am to 6am)", startTime: "00:00", endTime: "06:00" },
+  { name: "Groove Station: Èkó Afters (5am to 10am)", startTime: "05:00", endTime: "10:00" },
 ];

@@ -16,6 +16,7 @@ import {
   SEED_EVENT_LINKS_1,
   SEED_EVENT_LINKS_2,
   SEED_EVENT_LINKS_3,
+  SEED_EVENT_LINKS_4,
   type SeedCommunity,
   type SeedEventLinks,
 } from "./seed-communities";
@@ -41,6 +42,11 @@ export type EventDoc = {
   ticketUrl?: string;
   instagramUrl?: string;
   communityIds?: ObjectId[];
+  startTime?: string; // "HH:MM"
+  endTime?: string; // "HH:MM"
+  venue?: string;
+  /** Shared by events created together as weekly repeats. */
+  seriesId?: ObjectId | null;
   /** Old single link, moved into ticketUrl or instagramUrl on startup. */
   url?: string;
   order: number;
@@ -155,6 +161,7 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:communities-11", () => seedCommunities(d, SEED_COMMUNITIES_11));
   await runOnce(d, "seeded:event-links-2", () => seedEventLinks(d, SEED_EVENT_LINKS_2));
   await runOnce(d, "seeded:event-links-3", () => seedEventLinks(d, SEED_EVENT_LINKS_3));
+  await runOnce(d, "seeded:event-details-1", () => seedEventLinks(d, SEED_EVENT_LINKS_4));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -286,16 +293,16 @@ async function mergeCommunity(d: Db, fromName: string, intoName: string) {
   await communities.deleteOne({ _id: from._id });
 }
 
-/** Fills in an event's ticket and Instagram links (every event with that
- *  name), but only where they're still empty. */
+/** Fills in an event's links, times and venue (every event with that name),
+ *  but only where they're still empty. */
 async function fillEventLinks(d: Db, ev: SeedEventLinks) {
   const events = d.collection<EventDoc>("events");
-  for (const field of ["ticketUrl", "instagramUrl"] as const) {
-    const url = ev[field];
-    if (!url) continue;
+  for (const field of ["ticketUrl", "instagramUrl", "startTime", "endTime", "venue"] as const) {
+    const value = ev[field];
+    if (!value) continue;
     await events.updateMany(
       { name: ev.name, $or: [{ [field]: { $exists: false } }, { [field]: "" }] },
-      { $set: { [field]: url } },
+      { $set: { [field]: value } },
     );
   }
 }

@@ -4,11 +4,11 @@
 // signed in and validates its input before touching the database.
 
 import { randomBytes } from "node:crypto";
-import { MongoServerError, type ObjectId } from "mongodb";
+import { MongoServerError, ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
-import { isValidISODate } from "@/lib/dates";
+import { addDays, isValidISODate, isValidTime, parseISODate, toISODate } from "@/lib/dates";
 import { normalizeLink } from "@/lib/links";
 import { collections, communityKey, isDuplicateKey } from "@/lib/mongo";
 import { getMe, isAdmin, toObjectId } from "@/lib/session";
@@ -186,6 +186,13 @@ async function readEventForm(fd: FormData) {
   if (!ticket.ok) return ticket;
   const insta = readLink(fd, "instagramUrl", "Instagram link");
   if (!insta.ok) return insta;
+  const startTime = String(fd.get("startTime") ?? "").trim();
+  const endTime = String(fd.get("endTime") ?? "").trim();
+  const venue = String(fd.get("venue") ?? "").trim().replace(/\s+/g, " ");
+  if (startTime && !isValidTime(startTime)) return fail("The start time doesn't look right.");
+  if (endTime && !isValidTime(endTime)) return fail("The end time doesn't look right.");
+  if (endTime && !startTime) return fail("Add a start time too.");
+  if (venue.length > 100) return fail("Keep the venue under 100 characters.");
   return {
     ok: true as const,
     value: {
@@ -195,8 +202,28 @@ async function readEventForm(fd: FormData) {
       ticketUrl: ticket.value,
       instagramUrl: insta.value,
       communityIds: await readCommunityIds(fd),
+      startTime,
+      endTime,
+      venue,
     },
   };
+}
+
+const MAX_REPEATS = 52;
+
+/** The dates for a new event: just its own, or one per week or two weeks up
+ *  to the "until" date. */
+function readRepeatDates(fd: FormData, first: string) {
+  const every = String(fd.get("repeat") ?? "");
+  if (!every) return { ok: true as const, value: [first] };
+  const step = every === "weekly" ? 7 : every === "fortnightly" ? 14 : 0;
+  if (!step) return fail("Pick how often it repeats.");
+  const until = String(fd.get("repeatUntil") ?? "").trim();
+  if (!isValidISODate(until) || until <= first) return fail("Pick an end date after the first one.");
+  const dates: string[] = [];
+  for (let t = parseISODate(first); toISODate(t) <= until; t = addDays(t, step)) dates.push(toISODate(t));
+  if (dates.length > MAX_REPEATS) return fail(`That's more than ${MAX_REPEATS} repeats. Pick an earlier end date.`);
+  return { ok: true as const, value: dates };
 }
 
 async function requireAdmin() {
@@ -214,14 +241,17 @@ export async function addEvent(_prev: ActionResult, fd: FormData): Promise<Actio
   if (!(await requireAdmin())) return fail("Only admins can edit events.");
   const form = await readEventForm(fd);
   if (!form.ok) return form;
+  const dates = readRepeatDates(fd, form.value.date);
+  if (!dates.ok) return dates;
   const { events } = await collections();
-  await events.insertOne({
-    ...form.value,
-    order: await nextOrder(form.value.date),
-    createdAt: new Date(),
-  } as never);
+  const seriesId = dates.value.length > 1 ? new ObjectId() : null;
+  const now = new Date();
+  for (const date of dates.value) {
+    await events.insertOne({ ...form.value, date, seriesId, order: await nextOrder(date), createdAt: now } as never);
+  }
   refreshAll();
-  return { ok: true, message: `Added ${form.value.name}` };
+  const n = dates.value.length;
+  return { ok: true, message: n > 1 ? `Added ${form.value.name} ${n} times` : `Added ${form.value.name}` };
 }
 
 export async function saveEvent(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -246,6 +276,24 @@ export async function deleteEvent(fd: FormData) {
   const { events, picks } = await collections();
   await events.deleteOne({ _id: id });
   await picks.deleteMany({ eventId: id });
+  refreshAll();
+}
+
+/** Deletes a repeating event and every later repeat in its series, with
+ *  everyone's picks for them. Earlier repeats stay. */
+export async function deleteSeriesFrom(fd: FormData) {
+  if (!(await requireAdmin())) return;
+  const id = toObjectId(fd.get("id"));
+  if (!id) return;
+  const { events, picks } = await collections();
+  const ev = await events.findOne({ _id: id });
+  if (!ev?.seriesId) return;
+  const doomed = await events
+    .find({ seriesId: ev.seriesId, date: { $gte: ev.date } }, { projection: { _id: 1 } })
+    .toArray();
+  const ids = doomed.map((e) => e._id);
+  await events.deleteMany({ _id: { $in: ids } });
+  await picks.deleteMany({ eventId: { $in: ids } });
   refreshAll();
 }
 
@@ -318,4 +366,28 @@ export async function deleteCommunity(fd: FormData) {
   await communities.updateMany({ parentId: id }, { $set: { parentId: null } });
   await communities.deleteOne({ _id: id });
   refreshAll();
+}
+
+/** Sets which of the listed events a community is on: ticked ones get it,
+ *  unticked ones lose it. Events not on the page aren't touched. */
+export async function setCommunityEvents(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  if (!(await requireAdmin())) return fail("Only admins can edit communities.");
+  const id = toObjectId(fd.get("id"));
+  if (!id) return fail("Unknown community.");
+  const { communities, events } = await collections();
+  const community = await communities.findOne({ _id: id });
+  if (!community) return fail("That community was deleted.");
+  const ids = (name: string) =>
+    fd
+      .getAll(name)
+      .map((v) => toObjectId(v))
+      .filter((v): v is ObjectId => !!v);
+  const shown = ids("shownIds");
+  const ticked = new Set(ids("eventIds").map((x) => x.toHexString()));
+  const on = shown.filter((x) => ticked.has(x.toHexString()));
+  const off = shown.filter((x) => !ticked.has(x.toHexString()));
+  if (on.length) await events.updateMany({ _id: { $in: on } }, { $addToSet: { communityIds: id } });
+  if (off.length) await events.updateMany({ _id: { $in: off } }, { $pull: { communityIds: id } });
+  refreshAll();
+  return { ok: true, message: `Saved. ${community.name} is on ${on.length} ${on.length === 1 ? "event" : "events"} here.` };
 }

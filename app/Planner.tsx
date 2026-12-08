@@ -11,8 +11,11 @@ import {
   addMonths,
   formatDay,
   formatShort,
+  formatTime,
+  formatTimeRange,
   monthKey,
   monthName,
+  nightMinutes,
   parseISODate,
   toISODate,
   weekStart,
@@ -141,7 +144,14 @@ export default function Planner({
       m.set(e.date, list);
     }
     for (const list of m.values()) {
-      list.sort((a, b) => Number(b.type === "fest") - Number(a.type === "fest") || a.order - b.order);
+      // Festivals first, then by start time (late-night sets after evening
+      // ones), then in the order they were added.
+      list.sort(
+        (a, b) =>
+          Number(b.type === "fest") - Number(a.type === "fest") ||
+          nightMinutes(a.startTime) - nightMinutes(b.startTime) ||
+          a.order - b.order,
+      );
     }
     return m;
   }, [events]);
@@ -280,7 +290,14 @@ export default function Planner({
     const s = shown[e.id];
     const going = viewing ? [] : (friendsGoing[e.id] ?? []);
     const by = runBy(e);
-    const hasInfo = !!(safeUrl(e.ticketUrl) || safeUrl(e.instagramUrl) || by.length || going.length);
+    const hasInfo = !!(
+      safeUrl(e.ticketUrl) ||
+      safeUrl(e.instagramUrl) ||
+      by.length ||
+      going.length ||
+      e.startTime ||
+      e.venue
+    );
     return (
       <div
         key={e.id}
@@ -295,12 +312,14 @@ export default function Planner({
           {variant === "day" && (
             <span className="type">
               {TYPE_LABEL[e.type] ?? e.type}
+              {e.startTime && <span className="by"> · {formatTime(e.startTime)}</span>}
               {by.length > 0 && <span className="by"> · {by.map((c) => c.name).join(" × ")}</span>}
             </span>
           )}
           {variant === "community" && (
             <span className="type">
-              {formatDay(e.date)} · {TYPE_LABEL[e.type] ?? e.type}
+              {formatDay(e.date)}
+              {e.startTime && ` · ${formatTime(e.startTime)}`} · {TYPE_LABEL[e.type] ?? e.type}
             </span>
           )}
           <span className="nm">{e.name}</span>
@@ -757,6 +776,20 @@ export default function Planner({
               {TYPE_LABEL[details.type]} · {formatDay(details.date, details.date.slice(0, 4) !== today.slice(0, 4))}
             </p>
             <h4 id="details-title">{details.name}</h4>
+            {(details.startTime || details.venue) && (
+              <p className="dwhen">
+                {formatTimeRange(details.startTime, details.endTime)}
+                {details.startTime && details.venue && " · "}
+                {details.venue && (
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(details.venue)}`}
+                    {...ext}
+                  >
+                    {details.venue}
+                  </a>
+                )}
+              </p>
+            )}
 
             {(safeUrl(details.ticketUrl) || safeUrl(details.instagramUrl)) && (
               <div className="links">

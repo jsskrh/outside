@@ -69,6 +69,9 @@ Every push to the main branch redeploys automatically.
 ## Day to day
 
 - **Adding events and links:** sign in with an `ADMIN_EMAILS` account, then tap **Edit events**. You can add events for any date, months ahead if you like. Each event has a ticket link and an Instagram link, and you can tick the communities that run it. Click **Save** and the ⓘ button shows them for everyone straight away. If a link has no `https://`, the app adds it, and tracking bits like `utm_…` and `fbclid` are removed.
+- **Times and venues:** each event can have a start time, end time and venue. They show in the ⓘ details (the venue opens in Google Maps), and events on the same day are listed by start time, with after-midnight sets last.
+- **Repeating events:** when adding an event, pick "Repeats every week" or "every 2 weeks" and a last date. Each repeat is a normal event you can edit on its own. "Delete this and later repeats" removes a repeat and every one after it.
+- **Tagging events from a community:** on **Communities**, tap **Pick events** on a community to tick every event it runs in one list, then save.
 - **Communities:** the crews, brands and collectives behind events. Manage them under **Edit events → Communities**. Each has a name and an Instagram link, and can be part of one bigger community, like a crew under the collective that runs it. An event can be run by several communities. Deleting a community keeps its events.
 - **Deleting an event** also removes everyone's picks for it.
 - **Past events:** the edit page shows upcoming events. Tap **Show past events too** to fix an old one.

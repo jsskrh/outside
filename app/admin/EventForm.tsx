@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { addEvent, deleteEvent, saveEvent } from "@/app/actions";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { submitTo } from "@/components/submitForm";
+import { addEvent, deleteEvent, deleteSeriesFrom, saveEvent } from "@/app/actions";
 import { EVENT_TYPES, TYPE_LABEL, type Community, type PlannerEvent } from "@/lib/types";
 
 export function EventForm({
@@ -14,14 +15,28 @@ export function EventForm({
   communities: Community[];
 }) {
   const [state, action, pending] = useActionState(event ? saveEvent : addEvent, null);
+  const [repeat, setRepeat] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // The add form clears after a successful add; edit forms keep their values.
+  useEffect(() => {
+    if (state?.ok && !event) formRef.current?.reset();
+  }, [state, event]);
   const byId = new Map(communities.map((c) => [c.id, c]));
 
   return (
-    <form action={action} className="evform">
+    <form ref={formRef} className="evform" onSubmit={submitTo(action)} onReset={() => setRepeat("")}>
       {event && <input type="hidden" name="id" value={event.id} />}
-      <input type="date" name="date" defaultValue={event?.date ?? ""} required aria-label="Date" />
       <input
-        className="nm"
+        className="f-date"
+        type="date"
+        name="date"
+        defaultValue={event?.date ?? ""}
+        required
+        aria-label={event ? "Date" : "Date (first one, if it repeats)"}
+      />
+      <input
+        className="f-name"
         name="name"
         defaultValue={event?.name ?? ""}
         placeholder="Event name"
@@ -29,15 +44,31 @@ export function EventForm({
         maxLength={120}
         aria-label="Event name"
       />
-      <select name="type" defaultValue={event?.type ?? "rave"} aria-label="Type">
+      <select className="f-type" name="type" defaultValue={event?.type ?? "rave"} aria-label="Type">
         {EVENT_TYPES.map((t) => (
           <option key={t} value={t}>
             {TYPE_LABEL[t]}
           </option>
         ))}
       </select>
+      <label className="f-start tfield">
+        <span>Starts</span>
+        <input type="time" name="startTime" defaultValue={event?.startTime ?? ""} />
+      </label>
+      <label className="f-end tfield">
+        <span>Ends</span>
+        <input type="time" name="endTime" defaultValue={event?.endTime ?? ""} />
+      </label>
       <input
-        className="url"
+        className="f-venue"
+        name="venue"
+        defaultValue={event?.venue ?? ""}
+        placeholder="Venue"
+        maxLength={100}
+        aria-label="Venue"
+      />
+      <input
+        className="f-ticket"
         name="ticketUrl"
         type="text"
         inputMode="url"
@@ -47,7 +78,7 @@ export function EventForm({
         aria-label="Ticket link"
       />
       <input
-        className="url"
+        className="f-insta"
         name="instagramUrl"
         type="text"
         inputMode="url"
@@ -56,8 +87,23 @@ export function EventForm({
         placeholder="Event's Instagram (if it has its own)"
         aria-label="Event's Instagram link"
       />
+      {!event && (
+        <div className="f-repeat">
+          <select name="repeat" value={repeat} onChange={(e) => setRepeat(e.target.value)} aria-label="Repeats">
+            <option value="">Doesn&rsquo;t repeat</option>
+            <option value="weekly">Repeats every week</option>
+            <option value="fortnightly">Repeats every 2 weeks</option>
+          </select>
+          {repeat && (
+            <label className="tfield">
+              <span>until</span>
+              <input type="date" name="repeatUntil" required aria-label="Last date" />
+            </label>
+          )}
+        </div>
+      )}
       {communities.length > 0 && (
-        <fieldset className="chips">
+        <fieldset className="chips f-chips">
           <legend>Run by</legend>
           {communities.map((c) => {
             const parent = c.parentId ? byId.get(c.parentId) : null;
@@ -78,8 +124,8 @@ export function EventForm({
           })}
         </fieldset>
       )}
-      <div className="btns">
-        <button className="pill pri" disabled={pending}>
+      <div className="btns f-btns">
+        <button className="pill pri" data-main disabled={pending}>
           {pending ? "Saving…" : event ? "Save" : "Add event"}
         </button>
         {event && (
@@ -93,6 +139,20 @@ export function EventForm({
             }}
           >
             Delete
+          </button>
+        )}
+        {event?.seriesId && (
+          <button
+            className="pill ghost bad"
+            formAction={deleteSeriesFrom}
+            formNoValidate
+            onClick={(e) => {
+              if (!window.confirm(`Delete "${event.name}" on this date and every later repeat? Earlier ones stay.`)) {
+                e.preventDefault();
+              }
+            }}
+          >
+            Delete this and later repeats
           </button>
         )}
         {state && (state.ok ? <span className="ok">{state.message}</span> : <span className="err">{state.error}</span>)}

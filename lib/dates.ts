@@ -48,6 +48,34 @@ export function weekStart(d: string): string {
   return toISODate(addDays(t, -weekdayIndex(t)));
 }
 
+// Times are "HH:MM" strings (24-hour), or "" when not known.
+
+export const isValidTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+
+/** "22:00" → "10pm", "06:30" → "6:30am", "00:00" → "12am" */
+export function formatTime(t: string): string {
+  if (!isValidTime(t)) return "";
+  const [h, m] = t.split(":").map(Number);
+  const h12 = h % 12 || 12;
+  return `${h12}${m ? `:${String(m).padStart(2, "0")}` : ""}${h < 12 ? "am" : "pm"}`;
+}
+
+/** "10pm – 6:30am", "10pm", or "" */
+export function formatTimeRange(start: string, end: string): string {
+  const a = formatTime(start);
+  const b = formatTime(end);
+  return a && b ? `${a} – ${b}` : a;
+}
+
+/** Minutes for sorting a night out: anything before 6am counts as after
+ *  midnight, so a 2am set sorts after a 10pm one. No time counts as 10pm,
+ *  when most things start. */
+export function nightMinutes(t: string): number {
+  if (!isValidTime(t)) return 22 * 60;
+  const [h, m] = t.split(":").map(Number);
+  return (h < 6 ? h + 24 : h) * 60 + m;
+}
+
 // Months are "YYYY-MM" keys, which sort and compare as plain strings.
 
 export function monthKey(d: string): string {

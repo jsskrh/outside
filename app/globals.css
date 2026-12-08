@@ -339,6 +339,8 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .dtype.t-fest { color: var(--fest); }
 .dtype.t-movie { color: var(--movie); }
 .details h4 { font: 800 22px/1.15 var(--display); letter-spacing: -.3px; }
+.dwhen { font-size: 14px; color: #c9c9d3; margin-top: 6px; }
+.dwhen a { color: var(--txt); text-underline-offset: 3px; }
 .details .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
 .details .links .pill { flex: 1; justify-content: center; }
 .dsec { margin-top: 18px; }
@@ -425,9 +427,31 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .err { color: var(--bad); font-weight: 600; font-size: 13px; }
 
 /* admin */
-.evform { display: grid; grid-template-columns: 140px 1fr 110px; gap: 6px; align-items: center; }
-.evform .url { grid-column: 1 / -1; }
-.evform .btns { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.evform {
+  display: grid; gap: 6px; align-items: center;
+  grid-template-columns: 140px 1fr 1fr 110px;
+  grid-template-areas:
+    "date name name type"
+    "start end venue venue"
+    "ticket ticket insta insta"
+    "repeat repeat repeat repeat"
+    "chips chips chips chips"
+    "btns btns btns btns";
+}
+.evform .f-date { grid-area: date; }
+.evform .f-name { grid-area: name; }
+.evform .f-type { grid-area: type; }
+.evform .f-start { grid-area: start; }
+.evform .f-end { grid-area: end; }
+.evform .f-venue { grid-area: venue; }
+.evform .f-ticket { grid-area: ticket; }
+.evform .f-insta { grid-area: insta; }
+.evform .f-repeat { grid-area: repeat; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.evform .f-repeat select { width: auto; }
+.evform .f-chips { grid-area: chips; }
+.evform .btns { grid-area: btns; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.tfield { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); }
+.tfield input { flex: 1; min-width: 0; }
 .evform input, .evform select {
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--bg); color: var(--txt); font-size: 14px;
@@ -435,7 +459,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .evform .count, .cform .count { font-size: 12px; color: var(--mute); margin-left: auto; }
 
 /* community toggles on the event form */
-.chips { grid-column: 1 / -1; border: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips { border: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .chips legend { font-size: 12px; color: var(--mute); margin-bottom: 6px; float: left; width: 100%; }
 .chips label { position: relative; cursor: pointer; }
 .chips input { position: absolute; opacity: 0; pointer-events: none; }
@@ -456,6 +480,18 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .cform .note { margin: 0; font-size: 12px; }
 .cform .btns { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .card.sub { margin-left: 22px; border-style: dashed; }
+
+/* ticking a community's events */
+.pickbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 10px; align-items: center; padding: 10px 0; background: var(--bg); }
+.pickbar input { flex: 1; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--txt); font-size: 14px; }
+.pickbar .muted { margin: 0; white-space: nowrap; }
+.pickform .mhead { margin: 22px 2px 6px; font-size: 18px; }
+.pickrow { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.pickrow input { width: 18px; height: 18px; accent-color: var(--tix); flex: none; }
+.pickrow .pday { width: 86px; flex: none; color: var(--mute); font-size: 12px; }
+.pickrow .pname { font-weight: 600; }
+.pickrow.past { opacity: .55; }
+.pickfoot { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; padding: 12px 0; background: var(--bg); margin-top: 6px; }
 @media (max-width: 520px) {
   .cform { grid-template-columns: 1fr; }
   .card.sub { margin-left: 12px; }
@@ -467,9 +503,17 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .adminday .card { margin-top: 8px; padding: 12px; }
 @media (max-width: 520px) {
   /* date and type share the first row, then name, link and buttons */
-  .evform { grid-template-columns: 1fr 1fr; }
-  .evform .nm { grid-column: 1 / -1; order: 1; }
-  .evform .url { order: 2; }
-  .evform .chips { order: 3; }
-  .evform .btns { order: 4; }
+  .evform {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "date type"
+      "name name"
+      "start end"
+      "venue venue"
+      "ticket ticket"
+      "insta insta"
+      "repeat repeat"
+      "chips chips"
+      "btns btns";
+  }
 }

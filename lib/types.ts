@@ -19,6 +19,10 @@ export type PlannerEvent = {
   ticketUrl: string; // "" when there isn't one
   instagramUrl: string; // the event's own Instagram, if it has one
   communityIds: string[]; // who runs or curates it
+  startTime: string; // "22:00", or "" if not known
+  endTime: string; // "06:30", or ""
+  venue: string; // "" if not known
+  seriesId: string | null; // set on events created together as repeats
   order: number;
 };
 

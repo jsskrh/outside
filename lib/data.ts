@@ -12,6 +12,10 @@ export function toEvent(e: EventDoc): PlannerEvent {
     ticketUrl: e.ticketUrl ?? "",
     instagramUrl: e.instagramUrl ?? "",
     communityIds: (e.communityIds ?? []).map((c) => c.toHexString()),
+    startTime: e.startTime ?? "",
+    endTime: e.endTime ?? "",
+    venue: e.venue ?? "",
+    seriesId: e.seriesId ? e.seriesId.toHexString() : null,
     order: e.order ?? 0,
   };
 }
