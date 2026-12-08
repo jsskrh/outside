@@ -10,7 +10,10 @@ import {
   SEED_COMMUNITIES_6,
   SEED_COMMUNITIES_7,
   SEED_COMMUNITIES_8,
+  SEED_COMMUNITIES_9,
+  SEED_EVENT_LINKS_1,
   type SeedCommunity,
+  type SeedEventLinks,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
 import type { EventType, Status } from "./types";
@@ -142,6 +145,8 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:communities-6", () => seedCommunities(d, SEED_COMMUNITIES_6));
   await runOnce(d, "seeded:communities-7", () => seedCommunities(d, SEED_COMMUNITIES_7));
   await runOnce(d, "seeded:communities-8", () => seedCommunities(d, SEED_COMMUNITIES_8));
+  await runOnce(d, "seeded:event-links-1", () => seedEventLinks(d, SEED_EVENT_LINKS_1));
+  await runOnce(d, "seeded:communities-9", () => seedCommunities(d, SEED_COMMUNITIES_9));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -228,6 +233,9 @@ async function seedCommunities(d: Db, list: SeedCommunity[]) {
       await communities.updateOne({ _id: doc._id }, { $set: { instagramUrl: c.instagramUrl } });
     }
     for (const ev of c.events ?? []) {
+      if (ev.renameFrom) {
+        await events.updateMany({ name: ev.renameFrom }, { $set: { name: ev.name } });
+      }
       if (ev.add && !(await events.findOne({ name: ev.name }))) {
         const last = await events.find({ date: ev.add.date }).sort({ order: -1 }).limit(1).next();
         await events.insertOne({
@@ -249,18 +257,7 @@ async function seedCommunities(d: Db, list: SeedCommunity[]) {
         );
       }
       await events.updateMany({ name: ev.name }, { $addToSet: { communityIds: doc._id } });
-      if (ev.ticketUrl) {
-        await events.updateMany(
-          { name: ev.name, $or: [{ ticketUrl: { $exists: false } }, { ticketUrl: "" }] },
-          { $set: { ticketUrl: ev.ticketUrl } },
-        );
-      }
-      if (ev.instagramUrl) {
-        await events.updateMany(
-          { name: ev.name, $or: [{ instagramUrl: { $exists: false } }, { instagramUrl: "" }] },
-          { $set: { instagramUrl: ev.instagramUrl } },
-        );
-      }
+      await fillEventLinks(d, ev);
     }
   }
 }
@@ -279,4 +276,22 @@ async function mergeCommunity(d: Db, fromName: string, intoName: string) {
   await events.updateMany({ communityIds: from._id }, { $pull: { communityIds: from._id } });
   await communities.updateMany({ parentId: from._id }, { $set: { parentId: into._id } });
   await communities.deleteOne({ _id: from._id });
+}
+
+/** Fills in an event's ticket and Instagram links (every event with that
+ *  name), but only where they're still empty. */
+async function fillEventLinks(d: Db, ev: SeedEventLinks) {
+  const events = d.collection<EventDoc>("events");
+  for (const field of ["ticketUrl", "instagramUrl"] as const) {
+    const url = ev[field];
+    if (!url) continue;
+    await events.updateMany(
+      { name: ev.name, $or: [{ [field]: { $exists: false } }, { [field]: "" }] },
+      { $set: { [field]: url } },
+    );
+  }
+}
+
+async function seedEventLinks(d: Db, list: SeedEventLinks[]) {
+  for (const ev of list) await fillEventLinks(d, ev);
 }

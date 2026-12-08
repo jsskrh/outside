@@ -7,6 +7,7 @@ import type { EventType } from "./types";
 // Parents must come before their children. An entry with `mergeInto` is
 // removed instead, and its events move to the community named there. An event
 // with `moveDate` moves to a new date, but only if it's still on the old one.
+// An event with `renameFrom` gets its new name if it still has the old one.
 export type SeedCommunity = {
   name: string;
   instagramUrl?: string;
@@ -19,6 +20,7 @@ export type SeedCommunity = {
     instagramUrl?: string;
     add?: { date: string; type: EventType };
     moveDate?: { from: string; to: string };
+    renameFrom?: string;
   }[];
 };
 
@@ -178,4 +180,33 @@ export const SEED_COMMUNITIES_8: SeedCommunity[] = [
     instagramUrl: "https://www.instagram.com/kora.house.africa/",
     events: [{ name: "Kora House" }],
   },
+];
+
+export const SEED_COMMUNITIES_9: SeedCommunity[] = [
+  {
+    name: "Amapiano District",
+    instagramUrl: "https://www.instagram.com/amapianodistrict/",
+    events: [
+      {
+        name: "Amapiano Therapy",
+        renameFrom: "Piano Therapy (Aniko)",
+        ticketUrl: "https://faaji.app/party/detty1?aid=linktree",
+      },
+      { name: "Groove District", ticketUrl: "https://faaji.app/party/detty2?aid=linktree" },
+      { name: "Woza District", ticketUrl: "https://faaji.app/party/detty3?aid=linktree" },
+    ],
+  },
+  {
+    name: "Blac Haus",
+    instagramUrl: "https://www.instagram.com/blachausngr/",
+    events: [{ name: "Blac Haus" }],
+  },
+];
+
+/** Links for events that aren't tied to a community. Each batch runs once and
+ *  only fills in links that are still empty. */
+export type SeedEventLinks = { name: string; ticketUrl?: string; instagramUrl?: string };
+
+export const SEED_EVENT_LINKS_1: SeedEventLinks[] = [
+  { name: "Blak Dave & Friends", instagramUrl: "https://www.instagram.com/blak_dave/" },
 ];
