@@ -162,3 +162,12 @@ export const SEED_COMMUNITIES_6: SeedCommunity[] = [
     events: [{ name: "Ardour", instagramUrl: "https://www.instagram.com/ardourrrrrr/" }],
   },
 ];
+
+export const SEED_COMMUNITIES_7: SeedCommunity[] = [
+  {
+    // Gravity Service is Sunday Service in partnership with Zero Gravity.
+    name: "Zero Gravity",
+    instagramUrl: "https://www.instagram.com/zerogravitylagos/",
+    events: [{ name: "Gravity Service" }],
+  },
+];
