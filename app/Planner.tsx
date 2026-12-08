@@ -83,6 +83,8 @@ export default function Planner({
   const router = useRouter();
   const [picks, setPicks] = useState<Picks>(initialPicks);
   const [filter, setFilter] = useState<Filter>("all");
+  const [communityFilter, setCommunityFilter] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<"date" | "community">("date");
   const [view, setView] = useState<View>("grid");
   const [viewingId, setViewingId] = useState<string | null>(initialViewing);
   const [showPast, setShowPast] = useState(false);
@@ -192,7 +194,24 @@ export default function Planner({
 
   const upcoming = events.filter((e) => e.date >= today).length;
 
+  // The chosen community, plus any communities that sit under it.
+  const communityScope = useMemo(
+    () =>
+      communityFilter
+        ? new Set([communityFilter, ...communities.filter((c) => c.parentId === communityFilter).map((c) => c.id)])
+        : null,
+    [communityFilter, communities],
+  );
+
+  // Communities with something coming up, for the filter menu.
+  const upcomingByCommunity = useMemo(() => {
+    const n: Record<string, number> = {};
+    for (const e of events) if (e.date >= today) for (const id of e.communityIds) n[id] = (n[id] ?? 0) + 1;
+    return n;
+  }, [events, today]);
+
   const matches = (e: PlannerEvent) => {
+    if (communityScope && !e.communityIds.some((id) => communityScope.has(id))) return false;
     const s = shown[e.id];
     switch (filter) {
       case "going": return !!s;
@@ -254,23 +273,40 @@ export default function Planner({
   const runBy = (e: PlannerEvent) =>
     e.communityIds.map((id) => communityById.get(id)).filter((c): c is Community => !!c);
 
-  const card = (e: PlannerEvent) => {
+  /** An event card. "grid" is the compact one in calendar cells: just a type
+   *  dot, the name and a status icon. "day" adds the type and who runs it;
+   *  "community" (list sorted by community) adds the date and type instead. */
+  const card = (e: PlannerEvent, variant: "grid" | "day" | "community" = "day") => {
     const s = shown[e.id];
     const going = viewing ? [] : (friendsGoing[e.id] ?? []);
     const by = runBy(e);
     const hasInfo = !!(safeUrl(e.ticketUrl) || safeUrl(e.instagramUrl) || by.length || going.length);
     return (
-      <div key={e.id} className={`ev t-${e.type} ${s ?? ""} ${matches(e) ? "" : "dim"} ${hasInfo ? "has-info" : ""}`}>
-        <button type="button" className="evmain" onClick={() => tap(e)}>
-          <span className="type">
-            {TYPE_LABEL[e.type] ?? e.type}
-            {by.length > 0 && <span className="by"> · {by.map((c) => c.name).join(" × ")}</span>}
-          </span>
-          {e.name}
+      <div
+        key={e.id}
+        className={`ev t-${e.type} ${s ?? ""} ${variant === "grid" ? "compact" : ""} ${hasInfo ? "has-info" : ""}`}
+      >
+        <button
+          type="button"
+          className="evmain"
+          onClick={() => tap(e)}
+          title={s ? STATUS_LABEL[s] : undefined}
+        >
+          {variant === "day" && (
+            <span className="type">
+              {TYPE_LABEL[e.type] ?? e.type}
+              {by.length > 0 && <span className="by"> · {by.map((c) => c.name).join(" × ")}</span>}
+            </span>
+          )}
+          {variant === "community" && (
+            <span className="type">
+              {formatDay(e.date)} · {TYPE_LABEL[e.type] ?? e.type}
+            </span>
+          )}
+          <span className="nm">{e.name}</span>
           {s && (
-            <span className="tag">
-              {s === "ticket" ? "🎟 " : "♥ "}
-              {STATUS_LABEL[s]}
+            <span className="mark" aria-label={STATUS_LABEL[s]}>
+              {s === "ticket" ? " 🎟" : " ♥"}
             </span>
           )}
           {going.length > 0 && (
@@ -312,13 +348,14 @@ export default function Planner({
 
   // On phones the month is a compact grid of days; tapping a day lists its
   // events underneath. Until you tap, it shows the next day with something on.
-  const nextDayWithEvents = (from: string) => gridDays.find((d) => monthKey(d) === month && d >= from && byDate.has(d));
+  const nextDayWithEvents = (from: string) =>
+    gridDays.find((d) => monthKey(d) === month && d >= from && (byDate.get(d) ?? []).some(matches));
   const selectedDay =
     pickedDay && monthKey(pickedDay) === month
       ? pickedDay
       : ((month === thisMonth ? nextDayWithEvents(today) : nextDayWithEvents(`${month}-01`)) ??
         (month === thisMonth ? today : `${month}-01`));
-  const selectedEvents = byDate.get(selectedDay) ?? [];
+  const selectedEvents = (byDate.get(selectedDay) ?? []).filter(matches);
 
   const dayLabel = (d: string, isFirstCell: boolean) => {
     const t = parseISODate(d);
@@ -356,6 +393,12 @@ export default function Planner({
           </button>
         )}
       </div>
+      <div className="tlegend" aria-hidden>
+        <span><i className="t-rave" />Rave</span>
+        <span><i className="t-party" />Party</span>
+        <span><i className="t-fest" />Festival</span>
+        <span><i className="t-movie" />Movie</span>
+      </div>
       <table>
         <thead>
           <tr>
@@ -368,7 +411,7 @@ export default function Planner({
           {weeks.map((week, wi) => (
             <tr key={week[0]}>
               {week.map((d, i) => {
-                const list = byDate.get(d) ?? [];
+                const list = (byDate.get(d) ?? []).filter(matches);
                 const cls = [
                   i > 4 && "we",
                   monthKey(d) !== month && "other",
@@ -383,7 +426,7 @@ export default function Planner({
                       {dayLabel(d, wi === 0 && i === 0)}
                       {d === today && <small>Today</small>}
                     </div>
-                    {list.map(card)}
+                    {list.map((e) => card(e, "grid"))}
                   </td>
                 );
               })}
@@ -407,9 +450,8 @@ export default function Planner({
               </span>
             );
           }
-          const list = byDate.get(d) ?? [];
-          const marks = list.map((e) => shown[e.id]);
-          const visible = list.filter(matches);
+          const visible = (byDate.get(d) ?? []).filter(matches);
+          const marks = visible.map((e) => shown[e.id]);
           const cls = [
             "mc",
             d < today && "past",
@@ -426,7 +468,7 @@ export default function Planner({
               className={cls}
               onClick={() => setPickedDay(d)}
               aria-pressed={d === selectedDay}
-              aria-label={`${formatDay(d)}: ${list.length ? `${list.length} ${plural(list.length, "event", "events")}` : "nothing on"}`}
+              aria-label={`${formatDay(d)}: ${visible.length ? `${visible.length} ${plural(visible.length, "event", "events")}` : "nothing on"}`}
             >
               <span className="num">{n}</span>
               <span className="dots">
@@ -446,7 +488,7 @@ export default function Planner({
           {selectedDay === tomorrow && <small>Tomorrow</small>}
         </h3>
         {selectedEvents.length ? (
-          selectedEvents.map(card)
+          selectedEvents.map((e) => card(e, "day"))
         ) : (
           <p className="empty">Nothing on this day. Tap a day with dots to see what&rsquo;s on.</p>
         )}
@@ -462,16 +504,56 @@ export default function Planner({
   const pastDays = listDays.filter((x) => x.d < today).length;
   const visibleDays = showPast ? listDays : listDays.filter((x) => x.d >= today);
 
+  // Sorted by community: each community's upcoming events, A to Z. An event
+  // run by two communities shows under both.
+  const upcomingMatching = events.filter((e) => e.date >= today && matches(e));
+  const communityGroups = communities
+    .map((c) => ({ c, items: upcomingMatching.filter((e) => e.communityIds.includes(c.id)) }))
+    .filter((g) => g.items.length);
+  const unattached = upcomingMatching.filter((e) => !e.communityIds.some((id) => communityById.has(id)));
+
+  const byCommunity = (
+    <>
+      {communityGroups.map(({ c, items }) => (
+        <section key={c.id}>
+          <h2 className="mhead">
+            {c.name} <span>{items.length}</span>
+          </h2>
+          <div className="day">{items.map((e) => card(e, "community"))}</div>
+        </section>
+      ))}
+      {unattached.length > 0 && (
+        <section>
+          <h2 className="mhead">
+            Other <span>{unattached.length}</span>
+          </h2>
+          <div className="day">{unattached.map((e) => card(e, "community"))}</div>
+        </section>
+      )}
+      {!communityGroups.length && !unattached.length && <div className="empty">Nothing matches this filter yet.</div>}
+    </>
+  );
+
   const list = (
     <>
-      {pastDays > 0 && (
-        <div className="morepast">
+      <div className="listbar">
+        <span className="lbl">Sort by</span>
+        <div className="seg" role="group" aria-label="Sort by">
+          <button type="button" className={sortBy === "date" ? "on" : ""} onClick={() => setSortBy("date")}>
+            Date
+          </button>
+          <button type="button" className={sortBy === "community" ? "on" : ""} onClick={() => setSortBy("community")}>
+            Community
+          </button>
+        </div>
+        {sortBy === "date" && pastDays > 0 && (
           <button type="button" className="pill ghost" onClick={() => setShowPast((v) => !v)}>
             {showPast ? "Hide earlier days" : `Show ${pastDays} earlier ${pastDays === 1 ? "day" : "days"}`}
           </button>
-        </div>
-      )}
-      {visibleDays.map(({ d, items }, i) => {
+        )}
+      </div>
+      {sortBy === "community" && byCommunity}
+      {sortBy === "date" && visibleDays.map(({ d, items }, i) => {
         const prev = visibleDays[i - 1]?.d;
         const week = weekStart(d);
         const newMonth = !prev || monthKey(prev) !== monthKey(d);
@@ -498,14 +580,14 @@ export default function Planner({
                 {d === today && <small>Today</small>}
                 {d === tomorrow && <small>Tomorrow</small>}
               </h3>
-              {items.map(card)}
+              {items.map((e) => card(e, "day"))}
             </div>
           </div>
         );
       })}
-      {!visibleDays.length && (
+      {sortBy === "date" && !visibleDays.length && (
         <div className="empty">
-          {filter !== "all"
+          {filter !== "all" || communityFilter
             ? "Nothing matches this filter yet."
             : listDays.length
               ? "Nothing coming up yet. Tap above to see earlier days."
@@ -567,9 +649,7 @@ export default function Planner({
         </p>
         {!me && (
           <p className="lead">
-            Raves, parties and festivals coming up, all in one place. Tap an event to save it to your plans,
-            or ⓘ for tickets and who&rsquo;s running it. Sign in when you want to keep your picks and share them
-            with friends.
+            Every rave, party and festival coming up. Tap ⓘ for tickets, and sign in to save your plans.
           </p>
         )}
         {me && (
@@ -602,15 +682,33 @@ export default function Planner({
 
       <div className="toolbar">
         <div className="toolbar-in">
-          {me && (
-            <div className="filters" role="group" aria-label="Filter events">
-              {filterBtn("all", "All")}
-              {filterBtn("going", "Going")}
-              {filterBtn("ticket", "Got tickets")}
-              {filterBtn("need", "Still to buy")}
-              {friends.length > 0 && !viewing && filterBtn("friends", "Friends going")}
-            </div>
-          )}
+          <div className="filters" role="group" aria-label="Filter events">
+            <label className={`pill select ${communityFilter ? "on" : ""}`}>
+              <select
+                value={communityFilter ?? ""}
+                onChange={(ev) => setCommunityFilter(ev.target.value || null)}
+                aria-label="Community"
+              >
+                <option value="">All communities</option>
+                {communities
+                  .filter((c) => upcomingByCommunity[c.id] || c.id === communityFilter)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {me && (
+              <>
+                {filterBtn("all", "All")}
+                {filterBtn("going", "Going")}
+                {filterBtn("ticket", "Got tickets")}
+                {filterBtn("need", "Still to buy")}
+                {friends.length > 0 && !viewing && filterBtn("friends", "Friends going")}
+              </>
+            )}
+          </div>
           <div className="seg" role="group" aria-label="Layout">
             <button type="button" className="vb-list" onClick={() => setView("list")}>List</button>
             <button type="button" className="vb-grid" onClick={() => setView("grid")}>Calendar</button>
@@ -621,17 +719,14 @@ export default function Planner({
       {me && (
         <p className="hint">
           {viewing ? (
-            <>These are {firstName(viewing.name)}&rsquo;s picks. Tap &ldquo;Me&rdquo; to go back to yours.</>
+            <>{firstName(viewing.name)}&rsquo;s picks. Tap &ldquo;Me&rdquo; for yours.</>
           ) : (
             <>
-              Tap an event once for <i className="sw want" /> want to go, again for <i className="sw tix" /> got
-              ticket, and again to clear it. ⓘ shows tickets, Instagram and who&rsquo;s running it.
-              {friends.length > 0 ? (
-                <> Faces show which friends are going.</>
-              ) : (
+              Tap an event: ♥ want to go → 🎟 got ticket → clear. ⓘ for tickets and info.
+              {friends.length === 0 && (
                 <>
                   {" "}
-                  <Link href="/friends">Share your calendar with friends →</Link>
+                  <Link href="/friends">Share with friends →</Link>
                 </>
               )}
             </>
@@ -691,18 +786,31 @@ export default function Planner({
                       <li key={c.id}>
                         <span className="nm">
                           {c.name}
-                          {parent && (
-                            <small>
-                              Part of{" "}
-                              {parentIg ? (
-                                <a href={parentIg} {...ext}>
-                                  {parent.name}
-                                </a>
-                              ) : (
-                                parent.name
-                              )}
-                            </small>
-                          )}
+                          <small>
+                            {parent && (
+                              <>
+                                Part of{" "}
+                                {parentIg ? (
+                                  <a href={parentIg} {...ext}>
+                                    {parent.name}
+                                  </a>
+                                ) : (
+                                  parent.name
+                                )}
+                                {" · "}
+                              </>
+                            )}
+                            <button
+                              type="button"
+                              className="linkish"
+                              onClick={() => {
+                                setCommunityFilter(c.id);
+                                setDetailsId(null);
+                              }}
+                            >
+                              See all their events
+                            </button>
+                          </small>
                         </span>
                         {ig && (
                           <a className="pill" href={ig} {...ext}>

@@ -119,3 +119,7 @@ export const SEED_COMMUNITIES_3: SeedCommunity[] = [
     events: [{ name: "South Social" }],
   },
 ];
+
+export const SEED_COMMUNITIES_4: SeedCommunity[] = [
+  { name: "303", instagramUrl: "https://www.instagram.com/303garage.ng/", events: [{ name: "303" }] },
+];
