@@ -85,7 +85,7 @@ export async function collections() {
   };
 }
 
-const isDuplicateKey = (e: unknown) => e instanceof MongoServerError && e.code === 11000;
+export const isDuplicateKey = (e: unknown) => e instanceof MongoServerError && e.code === 11000;
 
 // Indexes, plus a one-time load of the starting event list. The `meta` marker
 // means deleting every event later won't bring the originals back.

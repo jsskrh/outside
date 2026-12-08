@@ -93,7 +93,6 @@ export async function setPick(eventId: string, status: Status | null): Promise<A
 // ---------- sharing ----------
 
 const newToken = () => randomBytes(12).toString("base64url");
-const isToken = (t: string) => /^[A-Za-z0-9_-]{8,64}$/.test(t);
 
 export async function createShareLink() {
   const me = await getMe();
@@ -131,28 +130,6 @@ export async function stopViewing(formData: FormData) {
   const { shares } = await collections();
   await shares.deleteOne({ ownerId, viewerId: me._id });
   refreshAll();
-}
-
-/** Redeem a share link: the link's owner now shares with me. */
-export async function acceptShare(formData: FormData) {
-  const token = String(formData.get("token") ?? "");
-  const back = `/s/${encodeURIComponent(token)}`;
-  const me = await getMe();
-  if (!me || !isToken(token)) redirect(back);
-
-  const { users, shares } = await collections();
-  const owner = await users.findOne({ shareToken: token });
-  if (owner && !owner._id.equals(me._id)) {
-    await retryOnDuplicate(() =>
-      shares.updateOne(
-        { ownerId: owner._id, viewerId: me._id },
-        { $setOnInsert: { createdAt: new Date() } },
-        { upsert: true },
-      ),
-    );
-  }
-  refreshAll();
-  redirect(back);
 }
 
 /** Let someone who already shares with me see my calendar too. */

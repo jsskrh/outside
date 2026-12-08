@@ -1,6 +1,6 @@
 import "server-only";
 import { ObjectId } from "mongodb";
-import { collections, type EventDoc, type UserDoc } from "./mongo";
+import { collections, isDuplicateKey, type EventDoc, type UserDoc } from "./mongo";
 import type { Friend, Person, Picks, PlannerEvent } from "./types";
 
 export function toEvent(e: EventDoc): PlannerEvent {
@@ -71,6 +71,17 @@ export async function getPlanner(me: UserDoc | null, from: string) {
     .map((o) => ({ ...toPerson(o), picks: picks.get(o._id.toHexString()) ?? {} }))
     .sort(byName);
   return { events, myPicks: picks.get(me._id.toHexString()) ?? {}, friends };
+}
+
+/** Lets `viewerId` see `ownerId`'s calendar. Safe to call more than once. */
+export async function followShare(ownerId: ObjectId, viewerId: ObjectId) {
+  const { shares } = await collections();
+  try {
+    await shares.updateOne({ ownerId, viewerId }, { $setOnInsert: { createdAt: new Date() } }, { upsert: true });
+  } catch (e) {
+    // Two requests at once: the other one already created it.
+    if (!isDuplicateKey(e)) throw e;
+  }
 }
 
 /** Who can see my calendar, and whose calendars I can see. */

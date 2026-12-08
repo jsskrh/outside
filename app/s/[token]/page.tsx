@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { acceptShare, shareBack, signInWithGoogle } from "@/app/actions";
+import { shareBack, signInWithGoogle } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
 import { SignInNote } from "@/components/SignInNote";
-import { toPerson } from "@/lib/data";
+import { followShare, toPerson } from "@/lib/data";
 import { collections } from "@/lib/mongo";
 import { getMe } from "@/lib/session";
 
@@ -96,27 +96,10 @@ async function Share({ params }: Pick<PageProps<"/s/[token]">, "params">) {
     );
   }
 
-  const [accepted, mine] = await Promise.all([
-    shares.findOne({ ownerId: ownerDoc._id, viewerId: me._id }),
-    shares.findOne({ ownerId: me._id, viewerId: ownerDoc._id }),
-  ]);
-
-  if (!accepted) {
-    return (
-      <>
-        <Avatar person={owner} size="xl" />
-        <h1>{first} shared their calendar</h1>
-        <p className="muted">
-          {owner.name} wants to show you which raves and parties they&rsquo;re going to. They&rsquo;ll show up on your
-          calendar.
-        </p>
-        <form action={acceptShare} className="actions">
-          <input type="hidden" name="token" value={token} />
-          <button className="pill pri big">See {first}&rsquo;s calendar</button>
-        </form>
-      </>
-    );
-  }
+  // Opening a friend's link while signed in (including straight after signing
+  // in from it) is the "yes": they can see this calendar from now on.
+  const mine = await shares.findOne({ ownerId: me._id, viewerId: ownerDoc._id });
+  await followShare(ownerDoc._id, me._id);
 
   return (
     <>
