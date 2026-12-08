@@ -17,12 +17,13 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
   await connection(); // per-request: reads the session cookie and the database
   const [sp, me] = await Promise.all([searchParams, getMe()]);
   const today = todayISO();
-  const { events, myPicks, friends } = await getPlanner(me, windowStart(today));
+  const { events, communities, myPicks, friends } = await getPlanner(me, windowStart(today));
   const view = typeof sp.view === "string" ? sp.view : null;
   const toast = sp.deleted === "1" ? "Your account was deleted." : null;
   return (
     <Planner
       events={events}
+      communities={communities}
       me={me ? { ...toPerson(me), isAdmin: isAdmin(me) } : null}
       initialPicks={myPicks}
       friends={friends}

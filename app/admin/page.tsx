@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
-import { getEvents, getGoingCounts } from "@/lib/data";
+import { getCommunities, getEvents, getGoingCounts } from "@/lib/data";
 import { formatDay, monthKey, monthName, todayISO } from "@/lib/dates";
 import { getMe, isAdmin } from "@/lib/session";
 import type { PlannerEvent } from "@/lib/types";
@@ -43,7 +43,7 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
   // Upcoming events by default; ?past=1 adds everything before today too.
   const today = todayISO();
   const showPast = sp.past === "1";
-  const events = await getEvents(showPast ? undefined : today);
+  const [events, communities] = await Promise.all([getEvents(showPast ? undefined : today), getCommunities()]);
   const counts = await getGoingCounts(events.map((e) => e.id));
   const days = new Map<string, PlannerEvent[]>();
   for (const e of events) days.set(e.date, [...(days.get(e.date) ?? []), e]);
@@ -52,17 +52,20 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
   return (
     <>
       <p className="muted">
-        Changes show up for everyone straight away. Paste an Instagram or ticket link into an event to give it a ↗
-        button.
+        Changes show up for everyone straight away. Add a ticket link, an Instagram link and who runs each event, and
+        people can see them by tapping ⓘ on the event.
       </p>
       <section className="card">
         <h2 style={{ marginBottom: 10 }}>Add an event</h2>
-        <EventForm />
+        <EventForm communities={communities} />
       </section>
       <div className="actions">
         <span className="muted" style={{ marginTop: 0 }}>
           {events.length} {showPast ? "events in total" : "upcoming events"}
         </span>
+        <Link className="pill" href="/admin/communities">
+          Communities ({communities.length})
+        </Link>
         <Link className="pill ghost" href={showPast ? "/admin" : "/admin?past=1"}>
           {showPast ? "Hide past events" : "Show past events too"}
         </Link>
@@ -80,7 +83,7 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
           </h3>
           {days.get(date)!.map((e) => (
             <div className="card" key={e.id}>
-              <EventForm event={e} going={counts[e.id] ?? 0} />
+              <EventForm event={e} going={counts[e.id] ?? 0} communities={communities} />
             </div>
           ))}
         </div>

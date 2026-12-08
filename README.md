@@ -4,7 +4,7 @@ Plan which raves you're going to, and see where your friends are outside.
 
 - Sign in with Google
 - Tap an event to go from undecided to want to go to got ticket
-- Tap ↗ on an event for its ticket or Instagram page
+- Tap ⓘ on an event for its ticket link, Instagram, and the communities that run it
 - Share your calendar with a link. Friends who open it and sign in can see your picks, and their initials show up on the events they're going to.
 - Admins add and edit events (and their links) at `/admin`
 - Built to run all year: add events for any month, and the calendar moves month by month
@@ -68,7 +68,8 @@ Every push to the main branch redeploys automatically.
 
 ## Day to day
 
-- **Adding events and links:** sign in with an `ADMIN_EMAILS` account, then tap **Edit events**. You can add events for any date, months ahead if you like. Paste a link into any event and click **Save**. The ↗ button appears for everyone straight away. If a link has no `https://`, the app adds it.
+- **Adding events and links:** sign in with an `ADMIN_EMAILS` account, then tap **Edit events**. You can add events for any date, months ahead if you like. Each event has a ticket link and an Instagram link, and you can tick the communities that run it. Click **Save** and the ⓘ button shows them for everyone straight away. If a link has no `https://`, the app adds it, and tracking bits like `utm_…` and `fbclid` are removed.
+- **Communities:** the crews, brands and collectives behind events. Manage them under **Edit events → Communities**. Each has a name and an Instagram link, and can be part of one bigger community, like V8, One Room and Void House under Group Collective. An event can be run by several communities. Deleting a community keeps its events.
 - **Deleting an event** also removes everyone's picks for it.
 - **Past events:** the edit page shows upcoming events. Tap **Show past events too** to fix an old one.
 - **How far back the calendar goes:** from the 1st of last month onward. Older events and picks stay in the database, but the page doesn't load them, so it stays fast as the years go by. Change `PAST_MONTHS` in `lib/dates.ts` to show more.
@@ -96,6 +97,8 @@ Every push to the main branch redeploys automatically.
 | `auth.ts` | Google sign-in (Auth.js) |
 | `lib/mongo.ts` | Database connection, indexes and the first-run event load |
 | `lib/seed-events.ts` | The starting event list |
+| `lib/seed-communities.ts` | The starting communities and the events they run, loaded once |
+| `app/admin/communities/` | Add and edit communities |
 | `app/opengraph-image.jpg`, `app/apple-icon.png`, `app/manifest.ts`, `public/icon-*.png` | Link preview image, home-screen icons and app manifest |
 
 MongoDB collections in `outside`:
@@ -103,9 +106,10 @@ MongoDB collections in `outside`:
 | Collection | What it holds |
 |---|---|
 | `users` | Google ID, name, photo, share-link code |
-| `events` | Date, name, type, link |
+| `events` | Date, name, type, ticket link, Instagram link, communities |
+| `communities` | Name, Instagram link, parent community |
 | `picks` | Who picked which event, and whether it's "want" or "ticket" |
 | `shares` | Who can see whose calendar: `ownerId` lets `viewerId` see it |
-| `meta` | A marker that stops the starting events being loaded twice |
+| `meta` | Markers that stop the starting data being loaded twice |
 
 You can only load your own picks plus the picks of people whose share link you've accepted. The server checks this on every request.

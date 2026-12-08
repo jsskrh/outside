@@ -2,10 +2,19 @@
 
 import { useActionState } from "react";
 import { addEvent, deleteEvent, saveEvent } from "@/app/actions";
-import { EVENT_TYPES, TYPE_LABEL, type PlannerEvent } from "@/lib/types";
+import { EVENT_TYPES, TYPE_LABEL, type Community, type PlannerEvent } from "@/lib/types";
 
-export function EventForm({ event, going = 0 }: { event?: PlannerEvent; going?: number }) {
+export function EventForm({
+  event,
+  going = 0,
+  communities,
+}: {
+  event?: PlannerEvent;
+  going?: number;
+  communities: Community[];
+}) {
   const [state, action, pending] = useActionState(event ? saveEvent : addEvent, null);
+  const byId = new Map(communities.map((c) => [c.id, c]));
 
   return (
     <form action={action} className="evform">
@@ -29,14 +38,46 @@ export function EventForm({ event, going = 0 }: { event?: PlannerEvent; going?: 
       </select>
       <input
         className="url"
-        name="url"
+        name="ticketUrl"
         type="text"
         inputMode="url"
         autoComplete="off"
-        defaultValue={event?.url ?? ""}
-        placeholder="Tickets or info link (Instagram, ticket page…)"
-        aria-label="Tickets or info link"
+        defaultValue={event?.ticketUrl ?? ""}
+        placeholder="Ticket link (tix.africa, etc.)"
+        aria-label="Ticket link"
       />
+      <input
+        className="url"
+        name="instagramUrl"
+        type="text"
+        inputMode="url"
+        autoComplete="off"
+        defaultValue={event?.instagramUrl ?? ""}
+        placeholder="Event's Instagram (if it has its own)"
+        aria-label="Event's Instagram link"
+      />
+      {communities.length > 0 && (
+        <fieldset className="chips">
+          <legend>Run by</legend>
+          {communities.map((c) => {
+            const parent = c.parentId ? byId.get(c.parentId) : null;
+            return (
+              <label key={c.id}>
+                <input
+                  type="checkbox"
+                  name="communityIds"
+                  value={c.id}
+                  defaultChecked={event?.communityIds.includes(c.id)}
+                />
+                <span>
+                  {c.name}
+                  {parent && <small> · {parent.name}</small>}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
       <div className="btns">
         <button className="pill pri" disabled={pending}>
           {pending ? "Saving…" : event ? "Save" : "Add event"}

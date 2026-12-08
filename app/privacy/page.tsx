@@ -87,8 +87,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        The ↗ links on events go to other websites, such as ticket sellers and Instagram, which have their own privacy
-        policies. We don&rsquo;t sell your data, and we don&rsquo;t share it with anyone else unless the law requires
+        Ticket and Instagram links on events go to other websites, which have their own privacy policies. We don&rsquo;t sell your data, and we don&rsquo;t share it with anyone else unless the law requires
         it.
       </p>
 

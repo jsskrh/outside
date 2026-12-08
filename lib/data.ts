@@ -1,7 +1,7 @@
 import "server-only";
 import { ObjectId } from "mongodb";
-import { collections, isDuplicateKey, type EventDoc, type UserDoc } from "./mongo";
-import type { Friend, Person, Picks, PlannerEvent } from "./types";
+import { collections, isDuplicateKey, type CommunityDoc, type EventDoc, type UserDoc } from "./mongo";
+import type { Community, Friend, Person, Picks, PlannerEvent } from "./types";
 
 export function toEvent(e: EventDoc): PlannerEvent {
   return {
@@ -9,9 +9,27 @@ export function toEvent(e: EventDoc): PlannerEvent {
     date: e.date,
     name: e.name,
     type: e.type,
-    url: e.url ?? "",
+    ticketUrl: e.ticketUrl ?? "",
+    instagramUrl: e.instagramUrl ?? "",
+    communityIds: (e.communityIds ?? []).map((c) => c.toHexString()),
     order: e.order ?? 0,
   };
+}
+
+export function toCommunity(c: CommunityDoc): Community {
+  return {
+    id: c._id.toHexString(),
+    name: c.name,
+    instagramUrl: c.instagramUrl ?? "",
+    parentId: c.parentId ? c.parentId.toHexString() : null,
+  };
+}
+
+/** Every community, A to Z. There are only ever a handful, so load them all. */
+export async function getCommunities(): Promise<Community[]> {
+  const { communities } = await collections();
+  const docs = await communities.find().sort({ nameKey: 1 }).toArray();
+  return docs.map(toCommunity);
 }
 
 export function toPerson(u: UserDoc): Person {
@@ -53,9 +71,9 @@ async function picksByUser(userIds: ObjectId[], eventIds: ObjectId[]): Promise<M
  *  and the picks of everyone who has shared their calendar with me (and
  *  nobody else). */
 export async function getPlanner(me: UserDoc | null, from: string) {
-  const docs = await findEvents(from);
+  const [docs, communities] = await Promise.all([findEvents(from), getCommunities()]);
   const events = docs.map(toEvent);
-  if (!me) return { events, myPicks: {} as Picks, friends: [] as Friend[] };
+  if (!me) return { events, communities, myPicks: {} as Picks, friends: [] as Friend[] };
 
   const { users, shares } = await collections();
   const incoming = await shares.find({ viewerId: me._id }).toArray();
@@ -70,7 +88,19 @@ export async function getPlanner(me: UserDoc | null, from: string) {
   const friends: Friend[] = owners
     .map((o) => ({ ...toPerson(o), picks: picks.get(o._id.toHexString()) ?? {} }))
     .sort(byName);
-  return { events, myPicks: picks.get(me._id.toHexString()) ?? {}, friends };
+  return { events, communities, myPicks: picks.get(me._id.toHexString()) ?? {}, friends };
+}
+
+/** How many events each community is on, past and future. */
+export async function getCommunityEventCounts(): Promise<Record<string, number>> {
+  const { events } = await collections();
+  const rows = await events
+    .aggregate<{ _id: ObjectId; n: number }>([
+      { $unwind: "$communityIds" },
+      { $group: { _id: "$communityIds", n: { $sum: 1 } } },
+    ])
+    .toArray();
+  return Object.fromEntries(rows.map((r) => [r._id.toHexString(), r.n]));
 }
 
 /** Lets `viewerId` see `ownerId`'s calendar. Safe to call more than once. */

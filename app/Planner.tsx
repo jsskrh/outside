@@ -19,7 +19,16 @@ import {
   weekdayIndex,
   windowStart,
 } from "@/lib/dates";
-import { TYPE_LABEL, type Friend, type Person, type Picks, type PlannerEvent, type Status } from "@/lib/types";
+import { instagramHandle, safeUrl } from "@/lib/links";
+import {
+  TYPE_LABEL,
+  type Community,
+  type Friend,
+  type Person,
+  type Picks,
+  type PlannerEvent,
+  type Status,
+} from "@/lib/types";
 
 type Me = Person & { isAdmin: boolean };
 type Filter = "all" | "going" | "ticket" | "need" | "friends";
@@ -42,10 +51,19 @@ const STATUS_LABEL: Record<Status, string> = { want: "Want to go", ticket: "Got 
 const DOW = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
-const safeUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : null);
+// The "i" in the round info button on event cards.
+const InfoMark = () => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+    <circle cx="8" cy="4.2" r="1.3" fill="currentColor" />
+    <path d="M8 7.2v5.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 export default function Planner({
   events,
+  communities,
   me,
   initialPicks,
   friends,
@@ -54,6 +72,7 @@ export default function Planner({
   initialToast,
 }: {
   events: PlannerEvent[];
+  communities: Community[];
   me: Me | null;
   initialPicks: Picks;
   friends: Friend[];
@@ -71,6 +90,7 @@ export default function Planner({
   const [month, setMonth] = useState(thisMonth);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [askSignIn, setAskSignIn] = useState<SignInReason | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(initialToast);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -88,11 +108,18 @@ export default function Planner({
   }, [router]);
 
   useEffect(() => {
-    if (!askSignIn) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAskSignIn(null);
+    if (!askSignIn && !detailsId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAskSignIn(null);
+      setDetailsId(null);
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [askSignIn]);
+  }, [askSignIn, detailsId]);
+
+  const communityById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities]);
+  const details = (detailsId && events.find((e) => e.id === detailsId)) || null;
 
   // A message handed over in the URL (e.g. after deleting your account): show
   // it once, then tidy the address bar.
@@ -191,11 +218,19 @@ export default function Planner({
     });
   }
 
+  /** Tapping a card steps through: not going, want to go, got ticket. */
   function tap(e: PlannerEvent) {
-    if (!me) return setAskSignIn("save");
+    choose(e, NEXT_STATUS[picks[e.id] ?? ""]);
+  }
+
+  function choose(e: PlannerEvent, next: Status | null) {
+    if (!me) {
+      setDetailsId(null);
+      return setAskSignIn("save");
+    }
     if (viewing) return flash(`This is ${firstName(viewing.name)}'s calendar. Tap "Me" to change yours.`);
     const prev = picks[e.id] ?? null;
-    const next = NEXT_STATUS[prev ?? ""];
+    if (prev === next) return;
     writeLocal(e.id, next);
     setPick(e.id, next)
       .then((r) => {
@@ -216,14 +251,21 @@ export default function Planner({
     window.history.replaceState(null, "", id ? `/?view=${id}` : "/");
   }
 
+  const runBy = (e: PlannerEvent) =>
+    e.communityIds.map((id) => communityById.get(id)).filter((c): c is Community => !!c);
+
   const card = (e: PlannerEvent) => {
     const s = shown[e.id];
-    const url = safeUrl(e.url);
     const going = viewing ? [] : (friendsGoing[e.id] ?? []);
+    const by = runBy(e);
+    const hasInfo = !!(safeUrl(e.ticketUrl) || safeUrl(e.instagramUrl) || by.length || going.length);
     return (
-      <div key={e.id} className={`ev t-${e.type} ${s ?? ""} ${matches(e) ? "" : "dim"} ${url ? "has-link" : ""}`}>
+      <div key={e.id} className={`ev t-${e.type} ${s ?? ""} ${matches(e) ? "" : "dim"} ${hasInfo ? "has-info" : ""}`}>
         <button type="button" className="evmain" onClick={() => tap(e)}>
-          <span className="type">{TYPE_LABEL[e.type] ?? e.type}</span>
+          <span className="type">
+            {TYPE_LABEL[e.type] ?? e.type}
+            {by.length > 0 && <span className="by"> · {by.map((c) => c.name).join(" × ")}</span>}
+          </span>
           {e.name}
           {s && (
             <span className="tag">
@@ -245,17 +287,16 @@ export default function Planner({
             </span>
           )}
         </button>
-        {url && (
-          <a
+        {hasInfo && (
+          <button
+            type="button"
             className="evlink"
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Tickets and info"
-            aria-label={`Tickets and info for ${e.name}`}
+            onClick={() => setDetailsId(e.id)}
+            title="Tickets, Instagram and who runs it"
+            aria-label={`Details for ${e.name}`}
           >
-            ↗
-          </a>
+            <InfoMark />
+          </button>
         )}
       </div>
     );
@@ -527,7 +568,8 @@ export default function Planner({
         {!me && (
           <p className="lead">
             Raves, parties and festivals coming up, all in one place. Tap an event to save it to your plans,
-            or ↗ for tickets. Sign in when you want to keep your picks and share them with friends.
+            or ⓘ for tickets and who&rsquo;s running it. Sign in when you want to keep your picks and share them
+            with friends.
           </p>
         )}
         {me && (
@@ -583,7 +625,7 @@ export default function Planner({
           ) : (
             <>
               Tap an event once for <i className="sw want" /> want to go, again for <i className="sw tix" /> got
-              ticket, and again to clear it. ↗ opens tickets and info.
+              ticket, and again to clear it. ⓘ shows tickets, Instagram and who&rsquo;s running it.
               {friends.length > 0 ? (
                 <> Faces show which friends are going.</>
               ) : (
@@ -613,6 +655,114 @@ export default function Planner({
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
       </footer>
+
+      {details && (
+        <div className="sheet" onClick={(ev) => ev.target === ev.currentTarget && setDetailsId(null)}>
+          <div className="box details" role="dialog" aria-modal="true" aria-labelledby="details-title">
+            <p className={`dtype t-${details.type}`}>
+              {TYPE_LABEL[details.type]} · {formatDay(details.date, details.date.slice(0, 4) !== today.slice(0, 4))}
+            </p>
+            <h4 id="details-title">{details.name}</h4>
+
+            {(safeUrl(details.ticketUrl) || safeUrl(details.instagramUrl)) && (
+              <div className="links">
+                {safeUrl(details.ticketUrl) && (
+                  <a className="pill pri big" href={safeUrl(details.ticketUrl)!} {...ext}>
+                    Get tickets ↗
+                  </a>
+                )}
+                {safeUrl(details.instagramUrl) && (
+                  <a className="pill big" href={safeUrl(details.instagramUrl)!} {...ext}>
+                    {instagramHandle(details.instagramUrl) ?? "Instagram"} ↗
+                  </a>
+                )}
+              </div>
+            )}
+
+            {runBy(details).length > 0 && (
+              <section className="dsec">
+                <h5>Run by</h5>
+                <ul className="dlist">
+                  {runBy(details).map((c) => {
+                    const parent = c.parentId ? communityById.get(c.parentId) : null;
+                    const ig = safeUrl(c.instagramUrl);
+                    const parentIg = parent ? safeUrl(parent.instagramUrl) : null;
+                    return (
+                      <li key={c.id}>
+                        <span className="nm">
+                          {c.name}
+                          {parent && (
+                            <small>
+                              Part of{" "}
+                              {parentIg ? (
+                                <a href={parentIg} {...ext}>
+                                  {parent.name}
+                                </a>
+                              ) : (
+                                parent.name
+                              )}
+                            </small>
+                          )}
+                        </span>
+                        {ig && (
+                          <a className="pill" href={ig} {...ext}>
+                            {instagramHandle(ig) ?? "Instagram"} ↗
+                          </a>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
+            {!viewing && (friendsGoing[details.id] ?? []).length > 0 && (
+              <section className="dsec">
+                <h5>Friends going</h5>
+                <ul className="dlist">
+                  {(friendsGoing[details.id] ?? []).map((g) => (
+                    <li key={g.friend.id}>
+                      <Avatar person={g.friend} size="lg" />
+                      <span className="nm">{g.friend.name}</span>
+                      <span className={`st ${g.status}`}>{STATUS_LABEL[g.status]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <section className="dsec">
+              {viewing ? (
+                <p className="muted">
+                  {firstName(viewing.name)}:{" "}
+                  {shown[details.id] ? STATUS_LABEL[shown[details.id]] : "not going"}
+                </p>
+              ) : (
+                <>
+                  <h5>{me ? "Your plan" : "Save it to your plans"}</h5>
+                  <div className="seg full" role="group" aria-label="Your plan">
+                    {([null, "want", "ticket"] as const).map((opt) => (
+                      <button
+                        key={opt ?? "none"}
+                        type="button"
+                        className={`${(picks[details.id] ?? null) === opt && me ? "on" : ""} ${opt ?? ""}`}
+                        onClick={() => choose(details, opt)}
+                        aria-pressed={(picks[details.id] ?? null) === opt}
+                      >
+                        {opt ? STATUS_LABEL[opt] : "Not going"}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+
+            <button type="button" className="pill big done" onClick={() => setDetailsId(null)}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
 
       {askSignIn && (
         <div className="sheet" onClick={(e) => e.target === e.currentTarget && setAskSignIn(null)}>

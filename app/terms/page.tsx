@@ -43,8 +43,9 @@ export default function TermsPage() {
           prices change, so check with the event or ticket seller before you go.
         </li>
         <li>
-          Outside doesn&rsquo;t sell tickets and isn&rsquo;t connected to the events listed. The ↗ links go to other
-          websites, which have their own terms, and we&rsquo;re not responsible for them.
+          Outside doesn&rsquo;t sell tickets and isn&rsquo;t connected to the events or communities listed. Ticket
+          and Instagram links go to other websites, which have their own terms, and we&rsquo;re not responsible for
+          them.
         </li>
         <li>
           Whether you go to an event, and what happens there, is up to you and the people who run it. Look after

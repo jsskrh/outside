@@ -16,8 +16,19 @@ export type PlannerEvent = {
   date: string; // YYYY-MM-DD
   name: string;
   type: EventType;
-  url: string;
+  ticketUrl: string; // "" when there isn't one
+  instagramUrl: string; // the event's own Instagram, if it has one
+  communityIds: string[]; // who runs or curates it
   order: number;
+};
+
+/** A crew, brand or collective that runs events, e.g. Group Therapy. A
+ *  community can sit under one parent, e.g. V8 under Group Collective. */
+export type Community = {
+  id: string;
+  name: string;
+  instagramUrl: string;
+  parentId: string | null;
 };
 
 export type Picks = Record<string, Status>; // eventId -> status

@@ -1,5 +1,7 @@
 import "server-only";
 import { MongoClient, MongoServerError, type Db, type ObjectId } from "mongodb";
+import { isInstagram } from "./links";
+import { SEED_COMMUNITIES } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
 import type { EventType, Status } from "./types";
 
@@ -19,8 +21,22 @@ export type EventDoc = {
   date: string; // YYYY-MM-DD
   name: string;
   type: EventType;
-  url: string;
+  ticketUrl?: string;
+  instagramUrl?: string;
+  communityIds?: ObjectId[];
+  /** Old single link, moved into ticketUrl or instagramUrl on startup. */
+  url?: string;
   order: number;
+  createdAt: Date;
+};
+
+export type CommunityDoc = {
+  _id: ObjectId;
+  name: string;
+  /** Lower-case name, kept unique so "Group Therapy" can't be added twice. */
+  nameKey: string;
+  instagramUrl: string;
+  parentId: ObjectId | null;
   createdAt: Date;
 };
 
@@ -82,13 +98,17 @@ export async function collections() {
     events: d.collection<EventDoc>("events"),
     picks: d.collection<PickDoc>("picks"),
     shares: d.collection<ShareDoc>("shares"),
+    communities: d.collection<CommunityDoc>("communities"),
   };
 }
 
 export const isDuplicateKey = (e: unknown) => e instanceof MongoServerError && e.code === 11000;
 
-// Indexes, plus a one-time load of the starting event list. The `meta` marker
-// means deleting every event later won't bring the originals back.
+export const communityKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
+
+// Indexes, a one-time load of the starting events, and one-time data updates.
+// `meta` markers make sure each load runs once, so deleting events later
+// won't bring the originals back.
 async function setup(d: Db) {
   await Promise.all([
     d.collection("users").createIndex({ googleId: 1 }, { unique: true }),
@@ -98,8 +118,29 @@ async function setup(d: Db) {
     d.collection("picks").createIndex({ eventId: 1 }),
     d.collection("shares").createIndex({ ownerId: 1, viewerId: 1 }, { unique: true }),
     d.collection("shares").createIndex({ viewerId: 1 }),
+    d.collection("events").createIndex({ communityIds: 1 }),
+    d.collection("communities").createIndex({ nameKey: 1 }, { unique: true }),
   ]);
 
+  await seedEvents(d);
+  await runOnce(d, "migrated:event-links", () => splitOldLinks(d));
+  await runOnce(d, "seeded:communities-1", () => seedCommunities(d));
+}
+
+/** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
+ *  servers starting together can both run it before either marks it done. */
+async function runOnce(d: Db, key: string, fn: () => Promise<void>) {
+  const meta = d.collection<MetaDoc>("meta");
+  if (await meta.findOne({ _id: key })) return;
+  await fn();
+  try {
+    await meta.updateOne({ _id: key }, { $setOnInsert: { at: new Date() } }, { upsert: true });
+  } catch (e) {
+    if (!isDuplicateKey(e)) throw e;
+  }
+}
+
+async function seedEvents(d: Db) {
   let firstRun = false;
   try {
     const r = await d
@@ -118,9 +159,71 @@ async function setup(d: Db) {
       date,
       name,
       type,
-      url: "",
+      ticketUrl: "",
+      instagramUrl: "",
+      communityIds: [],
       order: (perDay[date] = (perDay[date] ?? -1) + 1),
       createdAt: now,
     })),
   );
+}
+
+/** Events used to have one `url`. Move it to the Instagram or ticket field. */
+async function splitOldLinks(d: Db) {
+  const events = d.collection<EventDoc>("events");
+  for (const e of await events.find({ url: { $exists: true } }).toArray()) {
+    const url = e.url ?? "";
+    const field = isInstagram(url) ? "instagramUrl" : "ticketUrl";
+    await events.updateOne(
+      { _id: e._id },
+      url && !e[field] ? { $set: { [field]: url }, $unset: { url: "" } } : { $unset: { url: "" } },
+    );
+  }
+}
+
+/** Adds the starting communities and links them to their events. Only fills
+ *  in links that are empty, so it never overwrites anything set by hand. */
+async function seedCommunities(d: Db) {
+  const communities = d.collection<CommunityDoc>("communities");
+  const events = d.collection<EventDoc>("events");
+  const now = new Date();
+  for (const c of SEED_COMMUNITIES) {
+    const parent = c.parent ? await communities.findOne({ nameKey: communityKey(c.parent) }) : null;
+    const doc = await communities.findOneAndUpdate(
+      { nameKey: communityKey(c.name) },
+      {
+        $setOnInsert: {
+          name: c.name,
+          nameKey: communityKey(c.name),
+          instagramUrl: c.instagramUrl ?? "",
+          parentId: parent?._id ?? null,
+          createdAt: now,
+        },
+      },
+      { upsert: true, returnDocument: "after" },
+    );
+    if (!doc) continue;
+    for (const ev of c.events ?? []) {
+      if (ev.add && !(await events.findOne({ name: ev.name }))) {
+        const last = await events.find({ date: ev.add.date }).sort({ order: -1 }).limit(1).next();
+        await events.insertOne({
+          date: ev.add.date,
+          name: ev.name,
+          type: ev.add.type,
+          ticketUrl: "",
+          instagramUrl: "",
+          communityIds: [],
+          order: (last?.order ?? -1) + 1,
+          createdAt: now,
+        } as never);
+      }
+      await events.updateMany({ name: ev.name }, { $addToSet: { communityIds: doc._id } });
+      if (ev.ticketUrl) {
+        await events.updateMany(
+          { name: ev.name, $or: [{ ticketUrl: { $exists: false } }, { ticketUrl: "" }] },
+          { $set: { ticketUrl: ev.ticketUrl } },
+        );
+      }
+    }
+  }
 }

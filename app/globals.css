@@ -150,7 +150,7 @@ h1 em { font-style: normal; color: var(--tix); }
   color: inherit;
   cursor: pointer;
 }
-.ev.has-link .evmain { padding-right: 32px; }
+.ev.has-info .evmain { padding-right: 32px; }
 .evlink {
   position: absolute; top: 5px; right: 5px;
   width: 24px; height: 24px; border-radius: 999px;
@@ -158,16 +158,19 @@ h1 em { font-style: normal; color: var(--tix); }
   font-size: 13px; font-weight: 700; text-decoration: none;
   background: rgba(255, 255, 255, .08);
 }
+.evlink { border: 0; padding: 0; color: inherit; cursor: pointer; }
 .evlink:hover { background: rgba(255, 255, 255, .2); }
 .ev.want { border-color: var(--want); box-shadow: inset 3px 0 0 var(--want); }
 .ev.ticket { background: var(--tix); border-color: var(--tix); color: #111; }
 .ev.ticket .evlink { background: rgba(0, 0, 0, .12); }
-.ev .type { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 3px; }
+.ev .type { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 3px; }
 .ev.t-rave .type { color: var(--rave); }
 .ev.t-party .type { color: var(--party); }
 .ev.t-fest .type { color: var(--fest); }
 .ev.t-movie .type { color: var(--movie); }
 .ev.ticket .type { color: #333; }
+.ev .type .by { color: var(--mute); font-weight: 600; }
+.ev.ticket .type .by { color: #333; }
 .ev .tag { display: block; font-size: 11px; font-weight: 600; margin-top: 3px; color: var(--want); }
 .ev.ticket .tag { color: #2b3a00; }
 .ev.dim { opacity: .22; }
@@ -255,7 +258,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .mday h3 small { font-size: 10px; letter-spacing: .5px; text-transform: uppercase; color: var(--tix); margin-left: 6px; }
 .mday .evmain { padding: 10px 12px; font-size: 14px; }
 .mday .ev .type { font-size: 10px; }
-.mday .ev.has-link .evmain { padding-right: 40px; }
+.mday .ev.has-info .evmain { padding-right: 40px; }
 .mday .evlink { top: 50%; transform: translateY(-50%); width: 30px; height: 30px; right: 8px; }
 .mday .empty { padding: 12px 2px; font-size: 13px; }
 
@@ -285,6 +288,39 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .sheet .row button { font: 600 14px var(--sans); padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); cursor: pointer; }
 .sheet .row button.pri { background: var(--tix); color: #111; border-color: var(--tix); }
 .sheet .fine { font-size: 12px; margin: 14px 0 0; text-align: center; }
+
+/* event details sheet */
+.sheet .box.details { max-height: 88vh; overflow-y: auto; }
+.dtype { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 4px; }
+.dtype.t-rave { color: var(--rave); }
+.dtype.t-party { color: var(--party); }
+.dtype.t-fest { color: var(--fest); }
+.dtype.t-movie { color: var(--movie); }
+.details h4 { font: 800 22px/1.15 var(--display); letter-spacing: -.3px; }
+.details .links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.details .links .pill { flex: 1; justify-content: center; }
+.dsec { margin-top: 18px; }
+.dsec h5 { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
+.dsec .muted { margin: 0; }
+.dlist { list-style: none; }
+.dlist li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.dlist li:first-child { border-top: 0; }
+.dlist .nm { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; }
+.dlist .nm small { display: block; font-weight: 400; font-size: 12px; color: var(--mute); margin-top: 2px; }
+.dlist .nm small a { color: var(--txt); }
+.dlist .st { font-size: 12px; font-weight: 600; }
+.dlist .st.want { color: var(--want); }
+.dlist .st.ticket { color: var(--tix); }
+.seg.full { display: flex; width: 100%; margin-top: 4px; }
+.seg.full button { flex: 1; padding: 9px 6px; font-size: 13px; }
+.seg button.on { background: var(--txt); color: var(--bg); }
+.seg button.on.want { background: var(--want); color: #111; }
+.seg button.on.ticket { background: var(--tix); color: #111; }
+.details .done { width: 100%; justify-content: center; margin-top: 20px; }
+@media (min-width: 700px) {
+  .sheet { align-items: center; }
+  .sheet .box { border-radius: 18px; }
+}
 .sheet .fine a { color: var(--txt); }
 
 .toast {
@@ -354,7 +390,34 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
   width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
   background: var(--bg); color: var(--txt); font-size: 14px;
 }
-.evform .count { font-size: 12px; color: var(--mute); margin-left: auto; }
+.evform .count, .cform .count { font-size: 12px; color: var(--mute); margin-left: auto; }
+
+/* community toggles on the event form */
+.chips { grid-column: 1 / -1; border: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chips legend { font-size: 12px; color: var(--mute); margin-bottom: 6px; float: left; width: 100%; }
+.chips label { position: relative; cursor: pointer; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips span {
+  display: inline-block; font: 600 12px var(--sans); padding: 6px 11px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--mute); transition: background-color .15s, color .15s;
+}
+.chips span small { font-weight: 400; opacity: .8; }
+.chips input:checked + span { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+.chips input:focus-visible + span { outline: 2px solid var(--tix); outline-offset: 2px; }
+
+/* community form */
+.cform { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; align-items: center; }
+.cform input, .cform select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--txt); font-size: 14px;
+}
+.cform .note { margin: 0; font-size: 12px; }
+.cform .btns { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.card.sub { margin-left: 22px; border-style: dashed; }
+@media (max-width: 520px) {
+  .cform { grid-template-columns: 1fr; }
+  .card.sub { margin-left: 12px; }
+}
 .adminday { margin-top: 18px; }
 .adminday h3 { font-family: var(--display); font-size: 14px; margin-bottom: 6px; }
 .adminday h3 small { font-family: var(--sans); font-size: 12px; font-weight: 600; color: var(--mute); }
@@ -365,5 +428,6 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
   .evform { grid-template-columns: 1fr 1fr; }
   .evform .nm { grid-column: 1 / -1; order: 1; }
   .evform .url { order: 2; }
-  .evform .btns { order: 3; }
+  .evform .chips { order: 3; }
+  .evform .btns { order: 4; }
 }
