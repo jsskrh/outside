@@ -203,6 +203,18 @@ export const SEED_COMMUNITIES_9: SeedCommunity[] = [
   },
 ];
 
+export const SEED_COMMUNITIES_10: SeedCommunity[] = [
+  {
+    name: "Spektrum",
+    instagramUrl: "https://www.instagram.com/spektrumng/",
+    events: [{ name: "Element House" }, { name: "Gods of House" }],
+  },
+  // Mainland Service was Sunday Service with Mainland House.
+  { name: "Mainland House", events: [{ name: "Mainland Service" }] },
+  // Monochroma on the Mainland was Monochroma, Mainland House and Dance Èkó.
+  { name: "Dance Èkó", events: [{ name: "Monochroma on the Mainland" }] },
+];
+
 /** Links for events that aren't tied to a community. Each batch runs once and
  *  only fills in links that are still empty. */
 export type SeedEventLinks = { name: string; ticketUrl?: string; instagramUrl?: string };

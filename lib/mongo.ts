@@ -11,6 +11,7 @@ import {
   SEED_COMMUNITIES_7,
   SEED_COMMUNITIES_8,
   SEED_COMMUNITIES_9,
+  SEED_COMMUNITIES_10,
   SEED_EVENT_LINKS_1,
   type SeedCommunity,
   type SeedEventLinks,
@@ -147,6 +148,7 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:communities-8", () => seedCommunities(d, SEED_COMMUNITIES_8));
   await runOnce(d, "seeded:event-links-1", () => seedEventLinks(d, SEED_EVENT_LINKS_1));
   await runOnce(d, "seeded:communities-9", () => seedCommunities(d, SEED_COMMUNITIES_9));
+  await runOnce(d, "seeded:communities-10", () => seedCommunities(d, SEED_COMMUNITIES_10));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
