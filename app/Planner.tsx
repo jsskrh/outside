@@ -304,11 +304,9 @@ export default function Planner({
             </span>
           )}
           <span className="nm">{e.name}</span>
-          {s && (
-            <span className="mark" aria-label={STATUS_LABEL[s]}>
-              {s === "ticket" ? " 🎟" : " ♥"}
-            </span>
-          )}
+          {/* The card's outline (want to go) or fill (got ticket) shows the
+              status; this is for screen readers. */}
+          {s && <span className="sr-only">, {STATUS_LABEL[s]}</span>}
           {going.length > 0 && (
             <span className="fr">
               {going.slice(0, 5).map((g) => (
@@ -722,7 +720,8 @@ export default function Planner({
             <>{firstName(viewing.name)}&rsquo;s picks. Tap &ldquo;Me&rdquo; for yours.</>
           ) : (
             <>
-              Tap an event: ♥ want to go → 🎟 got ticket → clear. ⓘ for tickets and info.
+              Tap an event: <i className="sw want" /> want to go → <i className="sw tix" /> got ticket → clear. ⓘ
+              for tickets and info.
               {friends.length === 0 && (
                 <>
                   {" "}

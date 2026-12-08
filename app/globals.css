@@ -192,8 +192,10 @@ h1 em { font-style: normal; color: var(--tix); }
 .ev.ticket .type { color: #333; }
 .ev .type .by { color: var(--mute); font-weight: 600; }
 .ev.ticket .type .by { color: #333; }
-.ev .mark { font-size: 11px; white-space: nowrap; }
-.ev.want .mark { color: var(--want); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 
 /* compact cards in calendar cells: type dot, name, status icon */
 .ev.compact .evmain { padding: 6px 8px; font-size: 12px; line-height: 1.25; }
