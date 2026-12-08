@@ -101,3 +101,21 @@ export const SEED_COMMUNITIES_2: SeedCommunity[] = [
     events: [{ name: "Runway Service" }],
   },
 ];
+
+export const SEED_COMMUNITIES_3: SeedCommunity[] = [
+  {
+    name: "PM2AM",
+    instagramUrl: "https://www.instagram.com/pm.2am/",
+    events: [
+      { name: "PM2AM x AfroFete: Tropicana Homecoming" },
+      { name: "PM2AM x AfroVerified: Sweet & Reckless" },
+      { name: "PM2AM: The Last Dance" },
+    ],
+  },
+  {
+    // The weekly party; every event with this name.
+    name: "South Social",
+    instagramUrl: "https://www.instagram.com/south_social/",
+    events: [{ name: "South Social" }],
+  },
+];

@@ -1,7 +1,7 @@
 import "server-only";
 import { MongoClient, MongoServerError, type Db, type ObjectId } from "mongodb";
 import { isInstagram } from "./links";
-import { SEED_COMMUNITIES_1, SEED_COMMUNITIES_2, type SeedCommunity } from "./seed-communities";
+import { SEED_COMMUNITIES_1, SEED_COMMUNITIES_2, SEED_COMMUNITIES_3, type SeedCommunity } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
 import type { EventType, Status } from "./types";
 
@@ -126,6 +126,7 @@ async function setup(d: Db) {
   await runOnce(d, "migrated:event-links", () => splitOldLinks(d));
   await runOnce(d, "seeded:communities-1", () => seedCommunities(d, SEED_COMMUNITIES_1));
   await runOnce(d, "seeded:communities-2", () => seedCommunities(d, SEED_COMMUNITIES_2));
+  await runOnce(d, "seeded:communities-3", () => seedCommunities(d, SEED_COMMUNITIES_3));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
