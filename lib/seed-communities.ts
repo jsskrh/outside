@@ -15,6 +15,8 @@ export type SeedCommunity = {
   events?: {
     name: string;
     ticketUrl?: string;
+    /** The event's own Instagram, if it has one apart from the community's. */
+    instagramUrl?: string;
     add?: { date: string; type: EventType };
     moveDate?: { from: string; to: string };
   }[];
@@ -149,5 +151,14 @@ export const SEED_COMMUNITIES_5: SeedCommunity[] = [
         moveDate: { from: "2026-12-30", to: "2026-12-15" },
       },
     ],
+  },
+];
+
+export const SEED_COMMUNITIES_6: SeedCommunity[] = [
+  {
+    // Runs Ardour, which has its own Instagram.
+    name: "Our Safe Haven",
+    instagramUrl: "https://www.instagram.com/oursafehavennn/",
+    events: [{ name: "Ardour", instagramUrl: "https://www.instagram.com/ardourrrrrr/" }],
   },
 ];
