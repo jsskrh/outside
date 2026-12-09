@@ -9,6 +9,15 @@ export const TYPE_LABEL: Record<EventType, string> = {
 };
 
 export type Status = "want" | "ticket";
+
+/** Whether an event is still happening. "" means it's on. */
+export type EventStatus = "" | "postponed" | "cancelled";
+export const EVENT_STATUSES: EventStatus[] = ["", "postponed", "cancelled"];
+export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
+  "": "On",
+  postponed: "Postponed",
+  cancelled: "Cancelled",
+};
 export const STATUSES: Status[] = ["want", "ticket"];
 
 export type PlannerEvent = {
@@ -23,6 +32,7 @@ export type PlannerEvent = {
   endTime: string; // "06:30", or ""
   venue: string; // "" if not known
   seriesId: string | null; // set on events created together as repeats
+  status: EventStatus;
   order: number;
 };
 

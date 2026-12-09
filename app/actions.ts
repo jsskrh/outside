@@ -12,7 +12,7 @@ import { addDays, isValidISODate, isValidTime, parseISODate, toISODate } from "@
 import { isInstagram, normalizeLink } from "@/lib/links";
 import { collections, communityKey, isDuplicateKey } from "@/lib/mongo";
 import { getMe, isAdmin, isOwner, isOwnerEmail, toObjectId } from "@/lib/session";
-import { EVENT_TYPES, STATUSES, type EventType, type Status } from "@/lib/types";
+import { EVENT_STATUSES, EVENT_TYPES, STATUSES, type EventStatus, type EventType, type Status } from "@/lib/types";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string } | null;
 
@@ -200,6 +200,8 @@ async function readEventForm(fd: FormData) {
   if (endTime && !isValidTime(endTime)) return fail("The end time doesn't look right.");
   if (endTime && !startTime) return fail("Add a start time too.");
   if (venue.length > 100) return fail("Keep the venue under 100 characters.");
+  const status = String(fd.get("status") ?? "") as EventStatus;
+  if (!EVENT_STATUSES.includes(status)) return fail("Pick a status.");
   return {
     ok: true as const,
     value: {
@@ -212,6 +214,7 @@ async function readEventForm(fd: FormData) {
       startTime,
       endTime,
       venue,
+      status,
     },
   };
 }

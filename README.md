@@ -76,6 +76,7 @@ Every push to the main branch redeploys automatically.
 - **Members:** **People** lists everyone who has signed in, with when they joined, when they were last active, and whose calendars they can see. **Remove** deletes an account and its sharing; **Remove and block** also stops that Google account from signing in again, until it's unblocked.
 - **Tagging events from a community:** on **Communities**, tap **Pick events** on a community to tick every event it runs in one list, then save.
 - **Communities:** the crews, brands and collectives behind events. Manage them under **Edit events → Communities**. Each has a name and an Instagram link, and can be part of one bigger community, like a crew under the collective that runs it. An event can be run by several communities. Deleting a community keeps its events.
+- **Cancelled or postponed:** set an event's **Status** in Edit events instead of deleting it, so everyone's picks stay. It shows struck through or labelled on the calendar, with a note in the ⓘ details, and stops counting in the stats. When a postponed event gets a new date, change the date and set it back to **On**.
 - **Deleting an event** also removes everyone's picks for it.
 - **Past events:** the edit page shows upcoming events. Tap **Show past events too** to fix an old one.
 - **How far back the calendar goes:** from the 1st of last month onward. Older events and picks stay in the database, but the page doesn't load them, so it stays fast as the years go by. Change `PAST_MONTHS` in `lib/dates.ts` to show more.

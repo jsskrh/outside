@@ -11,7 +11,7 @@ export function SuggestionReview({ s }: { s: Suggestion }) {
   const [state, action, pending] = useActionState(addSuggestion, null);
 
   return (
-    <form className="sform" onSubmit={submitTo(action)}>
+    <form className="sform" action={action} onSubmit={submitTo(action)}>
       <input type="hidden" name="id" value={s.id} />
       <p className="muted by">
         From <b>{s.by}</b>

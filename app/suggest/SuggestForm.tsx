@@ -13,7 +13,7 @@ export function SuggestForm() {
   }, [state]);
 
   return (
-    <form ref={formRef} className="sform" onSubmit={submitTo(action)}>
+    <form ref={formRef} className="sform" action={action} onSubmit={submitTo(action)}>
       <input name="name" required maxLength={120} placeholder="Event name" aria-label="Event name" />
       <input name="date" type="date" required aria-label="Date" />
       <select name="type" defaultValue="rave" aria-label="Type">

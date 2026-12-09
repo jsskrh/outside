@@ -24,6 +24,7 @@ import {
 } from "@/lib/dates";
 import { instagramHandle, safeUrl } from "@/lib/links";
 import {
+  EVENT_STATUS_LABEL,
   TYPE_LABEL,
   type Community,
   type Friend,
@@ -145,10 +146,11 @@ export default function Planner({
       m.set(e.date, list);
     }
     for (const list of m.values()) {
-      // Festivals first, then by start time (late-night sets after evening
-      // ones), then in the order they were added.
+      // Cancelled and postponed last, then festivals, then by start time
+      // (late-night sets after evening ones), then in the order added.
       list.sort(
         (a, b) =>
+          Number(!!a.status) - Number(!!b.status) ||
           Number(b.type === "fest") - Number(a.type === "fest") ||
           nightMinutes(a.startTime) - nightMinutes(b.startTime) ||
           a.order - b.order,
@@ -192,7 +194,7 @@ export default function Planner({
     let going = 0, tix = 0, need = 0;
     const days = new Set<string>();
     for (const e of events) {
-      if (e.date < today) continue;
+      if (e.date < today || e.status) continue; // past, cancelled or postponed
       const s = shown[e.id];
       if (!s) continue;
       going++;
@@ -203,7 +205,7 @@ export default function Planner({
     return { going, tix, need, days: days.size };
   }, [events, shown, today]);
 
-  const upcoming = events.filter((e) => e.date >= today).length;
+  const upcoming = events.filter((e) => e.date >= today && !e.status).length;
 
   // The chosen community, plus any communities that sit under it.
   const communityScope = useMemo(
@@ -302,7 +304,7 @@ export default function Planner({
     return (
       <div
         key={e.id}
-        className={`ev t-${e.type} ${s ?? ""} ${variant === "grid" ? "compact" : ""} ${hasInfo ? "has-info" : ""}`}
+        className={`ev t-${e.type} ${s ?? ""} ${e.status ? `st-${e.status}` : ""} ${variant === "grid" ? "compact" : ""} ${hasInfo ? "has-info" : ""}`}
       >
         <button
           type="button"
@@ -324,6 +326,7 @@ export default function Planner({
             </span>
           )}
           <span className="nm">{e.name}</span>
+          {e.status && <span className="evst">{EVENT_STATUS_LABEL[e.status]}</span>}
           {/* The card's outline (want to go) or fill (got ticket) shows the
               status; this is for screen readers. */}
           {s && <span className="sr-only">, {STATUS_LABEL[s]}</span>}
@@ -491,7 +494,7 @@ export default function Planner({
               <span className="num">{n}</span>
               <span className="dots">
                 {visible.slice(0, 4).map((e) => (
-                  <i key={e.id} className={`t-${e.type}`} />
+                  <i key={e.id} className={`t-${e.type} ${e.status ? "off" : ""}`} />
                 ))}
                 {visible.length > 4 && <b>+</b>}
               </span>
@@ -790,6 +793,13 @@ export default function Planner({
               {TYPE_LABEL[details.type]} · {formatDay(details.date, details.date.slice(0, 4) !== today.slice(0, 4))}
             </p>
             <h4 id="details-title">{details.name}</h4>
+            {details.status && (
+              <p className={`dstatus st-${details.status}`}>
+                {details.status === "cancelled"
+                  ? "Cancelled. This one isn’t happening."
+                  : "Postponed. The new date hasn’t been announced yet."}
+              </p>
+            )}
             {(details.startTime || details.venue) && (
               <p className="dwhen">
                 {formatTimeRange(details.startTime, details.endTime)}

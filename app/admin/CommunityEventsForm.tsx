@@ -35,7 +35,7 @@ export function CommunityEventsForm({ communityId, events }: { communityId: stri
     // Not `action={...}`: React would reset the form after saving, flipping
     // the tickboxes back to how they first loaded while `ticked` kept the
     // real state.
-    <form className="pickform" onSubmit={submitTo(action)}>
+    <form className="pickform" action={action} onSubmit={submitTo(action)}>
       <input type="hidden" name="id" value={communityId} />
       <div className="pickbar">
         <input

@@ -21,7 +21,7 @@ import {
   type SeedEventLinks,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
-import type { EventType, Status } from "./types";
+import type { EventStatus, EventType, Status } from "./types";
 
 export type UserDoc = {
   _id: ObjectId;
@@ -86,6 +86,8 @@ export type EventDoc = {
   venue?: string;
   /** Shared by events created together as weekly repeats. */
   seriesId?: ObjectId | null;
+  /** Missing or "" means it's on. */
+  status?: EventStatus;
   /** Old single link, moved into ticketUrl or instagramUrl on startup. */
   url?: string;
   order: number;

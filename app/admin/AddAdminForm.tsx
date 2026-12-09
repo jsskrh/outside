@@ -12,7 +12,7 @@ export function AddAdminForm() {
   }, [state]);
 
   return (
-    <form ref={formRef} className="inline-form" onSubmit={submitTo(action)}>
+    <form ref={formRef} className="inline-form" action={action} onSubmit={submitTo(action)}>
       <input
         name="email"
         type="email"

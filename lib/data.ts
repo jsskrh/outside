@@ -23,6 +23,7 @@ export function toEvent(e: EventDoc): PlannerEvent {
     endTime: e.endTime ?? "",
     venue: e.venue ?? "",
     seriesId: e.seriesId ? e.seriesId.toHexString() : null,
+    status: e.status ?? "",
     order: e.order ?? 0,
   };
 }

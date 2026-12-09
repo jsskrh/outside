@@ -3,7 +3,14 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { submitTo } from "@/components/submitForm";
 import { addEvent, deleteEvent, deleteSeriesFrom, saveEvent } from "@/app/actions";
-import { EVENT_TYPES, TYPE_LABEL, type Community, type PlannerEvent } from "@/lib/types";
+import {
+  EVENT_STATUS_LABEL,
+  EVENT_STATUSES,
+  EVENT_TYPES,
+  TYPE_LABEL,
+  type Community,
+  type PlannerEvent,
+} from "@/lib/types";
 
 export function EventForm({
   event,
@@ -25,7 +32,7 @@ export function EventForm({
   const byId = new Map(communities.map((c) => [c.id, c]));
 
   return (
-    <form ref={formRef} className="evform" onSubmit={submitTo(action)} onReset={() => setRepeat("")}>
+    <form ref={formRef} className="evform" action={action} onSubmit={submitTo(action)} onReset={() => setRepeat("")}>
       {event && <input type="hidden" name="id" value={event.id} />}
       <input
         className="f-date"
@@ -87,6 +94,18 @@ export function EventForm({
         placeholder="Event's Instagram (if it has its own)"
         aria-label="Event's Instagram link"
       />
+      {event && (
+        <label className="f-status tfield">
+          <span>Status</span>
+          <select name="status" defaultValue={event.status} className={event.status ? `st-${event.status}` : ""}>
+            {EVENT_STATUSES.map((s) => (
+              <option key={s || "on"} value={s}>
+                {EVENT_STATUS_LABEL[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {!event && (
         <div className="f-repeat">
           <select name="repeat" value={repeat} onChange={(e) => setRepeat(e.target.value)} aria-label="Repeats">

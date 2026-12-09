@@ -30,7 +30,7 @@ export function CommunityForm({
   const parents = all.filter((c) => !c.parentId && c.id !== community?.id);
 
   return (
-    <form ref={formRef} className="cform" onSubmit={submitTo(action)}>
+    <form ref={formRef} className="cform" action={action} onSubmit={submitTo(action)}>
       {community && <input type="hidden" name="id" value={community.id} />}
       <input
         name="name"
