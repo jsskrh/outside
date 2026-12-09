@@ -15,11 +15,13 @@ import {
   signInWithGoogle,
   signOutAction,
   stopViewing,
+  unfollowCommunity,
 } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { SignInNote } from "@/components/SignInNote";
-import { getConnections, toPerson } from "@/lib/data";
+import { getConnections, getFollowedCommunities, toPerson } from "@/lib/data";
+import { safeUrl, instagramHandle } from "@/lib/links";
 import { getMe } from "@/lib/session";
 import { CalendarSync } from "./CalendarSync";
 import { ShareLink } from "./ShareLink";
@@ -69,7 +71,11 @@ async function Friends() {
   }
 
   const me = toPerson(meDoc);
-  const [{ viewers, canSee }, base] = await Promise.all([getConnections(meDoc), origin()]);
+  const [{ viewers, canSee }, base, following] = await Promise.all([
+    getConnections(meDoc),
+    origin(),
+    getFollowedCommunities(meDoc),
+  ]);
   const link = meDoc.shareToken ? `${base}/s/${meDoc.shareToken}` : null;
   const feedUrl = meDoc.calendarToken ? `${base}/cal/${meDoc.calendarToken}.ics` : null;
 
@@ -164,6 +170,40 @@ async function Friends() {
           </ul>
         ) : (
           <p className="muted">When a friend sends you their link and you open it, they&rsquo;ll show up here.</p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>Communities you follow</h2>
+        {following.length ? (
+          <ul className="people">
+            {following.map((c) => {
+              const ig = safeUrl(c.instagramUrl);
+              return (
+                <li key={c.id}>
+                  <span className="nm">
+                    {c.name}
+                    {ig && (
+                      <small>
+                        <a href={ig} target="_blank" rel="noopener noreferrer">
+                          {instagramHandle(ig) ?? "Instagram"}
+                        </a>
+                      </small>
+                    )}
+                  </span>
+                  <form action={unfollowCommunity}>
+                    <input type="hidden" name="communityId" value={c.id} />
+                    <button className="pill ghost">Unfollow</button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="muted">
+            None yet. Tap ⓘ on an event and <b>Follow</b> the crews behind it to see their events at a glance, with new
+            ones marked.
+          </p>
         )}
       </section>
 

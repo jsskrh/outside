@@ -28,7 +28,16 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
     <Planner
       events={events}
       communities={communities}
-      me={me ? { ...toPerson(me), isAdmin: admin, waiting } : null}
+      me={
+        me
+          ? {
+              ...toPerson(me),
+              isAdmin: admin,
+              waiting,
+              follows: (me.follows ?? []).map((f) => ({ id: f.id.toHexString(), since: f.since.toISOString() })),
+            }
+          : null
+      }
       initialPicks={myPicks}
       friends={friends}
       today={today}

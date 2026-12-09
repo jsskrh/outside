@@ -35,8 +35,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <b>What you do in Outside:</b> the events you mark as &ldquo;want to go&rdquo; or &ldquo;got ticket&rdquo;,
-          your share link if you make one, who can see your calendar, whose calendars you can see, any events you
-          suggest (with your note), and when you joined and were last active.
+          your share link if you make one, who can see your calendar, whose calendars you can see, the communities you
+          follow, any events you suggest (with your note), and when you joined and were last active.
         </li>
         <li>
           <b>Technical logs:</b> Vercel, which hosts Outside, handles every request and may keep short-lived logs with

@@ -32,6 +32,9 @@ export type UserDoc = {
   shareToken?: string;
   /** Secret part of their private calendar feed link, if they turned it on. */
   calendarToken?: string;
+  /** Communities they follow, and since when (events added after that count
+   *  as new for them). */
+  follows?: { id: ObjectId; since: Date }[];
   createdAt: Date;
   lastSignInAt: Date;
   /** Updated at most once an hour while they use the app. */
@@ -357,6 +360,7 @@ async function mergeCommunity(d: Db, fromName: string, intoName: string) {
   await events.updateMany({ communityIds: from._id }, { $addToSet: { communityIds: into._id } });
   await events.updateMany({ communityIds: from._id }, { $pull: { communityIds: from._id } });
   await communities.updateMany({ parentId: from._id }, { $set: { parentId: into._id } });
+  await d.collection<UserDoc>("users").updateMany({}, { $pull: { follows: { id: from._id } } });
   await communities.deleteOne({ _id: from._id });
 }
 

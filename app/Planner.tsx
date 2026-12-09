@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { setPick, signInWithGoogle, signOutAction } from "@/app/actions";
+import { setFollow, setPick, signInWithGoogle, signOutAction } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
 import { ShareEvent } from "@/components/ShareEvent";
 import { SignInNote } from "@/components/SignInNote";
@@ -28,6 +28,7 @@ import {
   EVENT_STATUS_LABEL,
   TYPE_LABEL,
   type Community,
+  type Follow,
   type Friend,
   type Person,
   type Picks,
@@ -35,16 +36,21 @@ import {
   type Status,
 } from "@/lib/types";
 
-/** waiting: suggestions waiting for an admin (0 for everyone else). */
-type Me = Person & { isAdmin: boolean; waiting: number };
+/** waiting: suggestions waiting for an admin (0 for everyone else).
+ *  follows: communities they follow. */
+type Me = Person & { isAdmin: boolean; waiting: number; follows: Follow[] };
 type Filter = "all" | "going" | "ticket" | "need" | "friends";
 type View = "list" | "grid";
-type SignInReason = "save" | "share";
+type SignInReason = "save" | "share" | "follow";
 
 const SIGN_IN_COPY: Record<SignInReason, { title: string; body: string }> = {
   save: {
     title: "Sign in to save your picks",
     body: "Mark what you want to go to and what you\u2019ve got tickets for. Your picks are saved to your account, so they\u2019re there on any device.",
+  },
+  follow: {
+    title: "Sign in to follow communities",
+    body: "Follow the crews you like and see their events at a glance, with new ones marked as they're added.",
   },
   share: {
     title: "Sign in to share your calendar",
@@ -66,6 +72,16 @@ const InfoMark = () => (
 );
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+const SearchMark = () => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+    <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+
+/** Lower case without accents, so "eko" matches "Èkó". */
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export default function Planner({
   events,
@@ -91,7 +107,11 @@ export default function Planner({
   const router = useRouter();
   const [picks, setPicks] = useState<Picks>(initialPicks);
   const [filter, setFilter] = useState<Filter>("all");
-  const [communityFilter, setCommunityFilter] = useState<string | null>(null);
+  const [communityFilter, setCommunityFilter] = useState<string | null>(null); // a community id, or "following"
+  const [weekendOnly, setWeekendOnly] = useState(false);
+  const [follows, setFollows] = useState<Follow[]>(me?.follows ?? []);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"date" | "community">("date");
   const [view, setView] = useState<View>("grid");
   const [viewingId, setViewingId] = useState<string | null>(initialViewing);
@@ -120,15 +140,16 @@ export default function Planner({
   }, [router]);
 
   useEffect(() => {
-    if (!askSignIn && !detailsId) return;
+    if (!askSignIn && !detailsId && !searchOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setAskSignIn(null);
       setDetailsId(null);
+      setSearchOpen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [askSignIn, detailsId]);
+  }, [askSignIn, detailsId, searchOpen]);
 
   const communityById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities]);
   const details = (detailsId && events.find((e) => e.id === detailsId)) || null;
@@ -221,14 +242,35 @@ export default function Planner({
 
   const upcoming = events.filter((e) => e.date >= today && !e.status).length;
 
-  // The chosen community, plus any communities that sit under it.
-  const communityScope = useMemo(
-    () =>
-      communityFilter
-        ? new Set([communityFilter, ...communities.filter((c) => c.parentId === communityFilter).map((c) => c.id)])
-        : null,
-    [communityFilter, communities],
-  );
+  const followedIds = useMemo(() => new Set(follows.map((f) => f.id)), [follows]);
+
+  // The chosen community (or every followed one), plus any under them.
+  const communityScope = useMemo(() => {
+    if (!communityFilter) return null;
+    const roots = communityFilter === "following" ? [...followedIds] : [communityFilter];
+    return new Set([...roots, ...communities.filter((c) => c.parentId && roots.includes(c.parentId)).map((c) => c.id)]);
+  }, [communityFilter, communities, followedIds]);
+
+  // "New": upcoming events added in the last two weeks by a community you
+  // followed before they were added.
+  const newIds = useMemo(() => {
+    const cutoff = toISODate(addDays(parseISODate(today), -14));
+    const since = new Map(follows.map((f) => [f.id, f.since]));
+    const out = new Set<string>();
+    for (const e of events) {
+      if (e.date < today || e.status || e.added.slice(0, 10) < cutoff) continue;
+      if (e.communityIds.some((id) => since.has(id) && e.added > since.get(id)!)) out.add(e.id);
+    }
+    return out;
+  }, [events, follows, today]);
+
+  // This weekend: Friday to Sunday, the coming one from Monday to Thursday.
+  const weekend = useMemo(() => {
+    const t = parseISODate(today);
+    const dow = weekdayIndex(t); // 0 = Monday
+    const fri = addDays(t, 4 - dow); // ahead on Mon–Thu, back to Friday on Sat/Sun
+    return { from: toISODate(fri), to: toISODate(addDays(fri, 2)) };
+  }, [today]);
 
   // Communities with something coming up, for the filter menu.
   const upcomingByCommunity = useMemo(() => {
@@ -239,6 +281,7 @@ export default function Planner({
 
   const matches = (e: PlannerEvent) => {
     if (communityScope && !e.communityIds.some((id) => communityScope.has(id))) return false;
+    if (weekendOnly && (e.date < weekend.from || e.date > weekend.to)) return false;
     const s = shown[e.id];
     switch (filter) {
       case "going": return !!s;
@@ -291,6 +334,46 @@ export default function Planner({
       });
   }
 
+  function toggleFollow(c: Community) {
+    if (!me) {
+      setDetailsId(null);
+      return setAskSignIn("follow");
+    }
+    const on = !followedIds.has(c.id);
+    const before = follows;
+    setFollows(on ? [...follows, { id: c.id, since: new Date().toISOString() }] : follows.filter((f) => f.id !== c.id));
+    setFollow(c.id, on)
+      .then((r) => {
+        if (!r?.ok) {
+          setFollows(before);
+          flash(r && !r.ok ? r.error : "Couldn't save. Try again.");
+        } else if (on) flash(`Following ${c.name}`);
+      })
+      .catch(() => {
+        setFollows(before);
+        flash("Couldn't save. Check your connection and try again.");
+      });
+  }
+
+  // Search: name, venue and community names, accents ignored. Upcoming first,
+  // then earlier ones.
+  const results = useMemo(() => {
+    const q = fold(query.trim());
+    if (!searchOpen || q.length < 2) return [];
+    const hits = events.filter((e) =>
+      fold([e.name, e.venue, ...e.communityIds.map((id) => communityById.get(id)?.name ?? "")].join(" ")).includes(q),
+    );
+    const soon = hits.filter((e) => e.date >= today);
+    const past = hits.filter((e) => e.date < today).reverse();
+    return [...soon, ...past].slice(0, 40);
+  }, [query, searchOpen, events, communityById, today]);
+
+  function toggleWeekend() {
+    const on = !weekendOnly;
+    setWeekendOnly(on);
+    if (on) setMonth(monthKey(weekend.from));
+  }
+
   function switchTo(id: string | null) {
     setViewingId(id);
     if (id && filter === "friends") setFilter("all");
@@ -318,7 +401,7 @@ export default function Planner({
     return (
       <div
         key={e.id}
-        className={`ev t-${e.type} ${s ?? ""} ${e.status ? `st-${e.status}` : ""} ${variant === "grid" ? "compact" : ""} ${hasInfo ? "has-info" : ""}`}
+        className={`ev t-${e.type} ${s ?? ""} ${e.status ? `st-${e.status}` : ""} ${variant === "grid" ? "compact" : ""} ${hasInfo ? "has-info" : ""} ${newIds.has(e.id) ? "isnew" : ""}`}
       >
         <button
           type="button"
@@ -340,6 +423,7 @@ export default function Planner({
             </span>
           )}
           <span className="nm">{e.name}</span>
+          {newIds.has(e.id) && <span className="evnew">New</span>}
           {e.status && <span className="evst">{EVENT_STATUS_LABEL[e.status]}</span>}
           {/* The card's outline (want to go) or fill (got ticket) shows the
               status; this is for screen readers. */}
@@ -727,6 +811,9 @@ export default function Planner({
       <div className="toolbar">
         <div className="toolbar-in">
           <div className="filters" role="group" aria-label="Filter events">
+            <button type="button" className="pill searchbtn" onClick={() => setSearchOpen(true)} aria-label="Search events">
+              <SearchMark />
+            </button>
             <label className={`pill select ${communityFilter ? "on" : ""}`}>
               <select
                 value={communityFilter ?? ""}
@@ -734,6 +821,7 @@ export default function Planner({
                 aria-label="Community"
               >
                 <option value="">All communities</option>
+                {follows.length > 0 && <option value="following">Following ({follows.length})</option>}
                 {communities
                   .filter((c) => upcomingByCommunity[c.id] || c.id === communityFilter)
                   .map((c) => (
@@ -743,6 +831,9 @@ export default function Planner({
                   ))}
               </select>
             </label>
+            <button type="button" className={`pill ${weekendOnly ? "on" : ""}`} onClick={toggleWeekend}>
+              This weekend
+            </button>
             {me && (
               <>
                 {filterBtn("all", "All")}
@@ -779,6 +870,16 @@ export default function Planner({
         </p>
       )}
 
+      {newIds.size > 0 && communityFilter !== "following" && (
+        <p className="newnote">
+          <span className="evnew">New</span> {newIds.size} {plural(newIds.size, "event", "events")} from communities
+          you follow.{" "}
+          <button type="button" className="linkish" onClick={() => setCommunityFilter("following")}>
+            Show
+          </button>
+        </p>
+      )}
+
       <div id="grid">{grid}</div>
       <div id="list">{list}</div>
 
@@ -800,6 +901,57 @@ export default function Planner({
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
       </footer>
+
+      {searchOpen && (
+        <div className="sheet" onClick={(ev) => ev.target === ev.currentTarget && setSearchOpen(false)}>
+          <div className="box details search" role="dialog" aria-modal="true" aria-label="Search events">
+            <input
+              type="search"
+              autoFocus
+              value={query}
+              onChange={(ev) => setQuery(ev.target.value)}
+              onKeyDown={(ev) => ev.key === "Escape" && setSearchOpen(false)}
+              placeholder="Search events, crews, venues"
+              aria-label="Search events, crews, venues"
+            />
+            {query.trim().length >= 2 && !results.length && <p className="empty">Nothing found.</p>}
+            {results.length > 0 && (
+              <ul className="results">
+                {results.map((e, i) => {
+                  const by = runBy(e).map((c) => c.name).join(" × ");
+                  const firstPast = e.date < today && (i === 0 || results[i - 1].date >= today);
+                  return (
+                    <li key={e.id}>
+                      {firstPast && <h5>Earlier</h5>}
+                      <button
+                        type="button"
+                        className={`result t-${e.type} ${e.date < today || e.status ? "faded" : ""}`}
+                        onClick={() => {
+                          setSearchOpen(false);
+                          setMonth(monthKey(e.date));
+                          setDetailsId(e.id);
+                        }}
+                      >
+                        <span className="rday">{formatDay(e.date, e.date.slice(0, 4) !== today.slice(0, 4))}</span>
+                        <span className="rname">
+                          {e.name}
+                          {e.status && <em> · {EVENT_STATUS_LABEL[e.status]}</em>}
+                          {(by || e.venue) && <small>{[by, e.venue].filter(Boolean).join(" · ")}</small>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="dfoot">
+              <button type="button" className="pill big" onClick={() => setSearchOpen(false)}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {details && (
         <div className="sheet" onClick={(ev) => ev.target === ev.currentTarget && setDetailsId(null)}>
@@ -894,11 +1046,21 @@ export default function Planner({
                             </button>
                           </small>
                         </span>
-                        {ig && (
-                          <a className="pill" href={ig} {...ext}>
-                            {instagramHandle(ig) ?? "Instagram"} ↗
-                          </a>
-                        )}
+                        <span className="acts">
+                          {ig && (
+                            <a className="pill" href={ig} {...ext}>
+                              {instagramHandle(ig) ?? "Instagram"} ↗
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            className={`pill ${followedIds.has(c.id) ? "on" : ""}`}
+                            onClick={() => toggleFollow(c)}
+                            aria-pressed={followedIds.has(c.id)}
+                          >
+                            {followedIds.has(c.id) ? "Following ✓" : "Follow"}
+                          </button>
+                        </span>
                       </li>
                     );
                   })}

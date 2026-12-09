@@ -34,8 +34,12 @@ export type PlannerEvent = {
   seriesId: string | null; // set on events created together as repeats
   status: EventStatus;
   flyer: Flyer | null;
+  added: string; // ISO timestamp the event was added
   order: number;
 };
+
+/** A community someone follows, and when they started (ISO). */
+export type Follow = { id: string; since: string };
 
 /** An event flyer: where to load it and its size. */
 export type Flyer = { url: string; width: number; height: number };

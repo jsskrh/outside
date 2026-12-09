@@ -420,6 +420,8 @@ export async function deleteCommunity(fd: FormData) {
   const { communities, events } = await collections();
   await events.updateMany({ communityIds: id }, { $pull: { communityIds: id } });
   await communities.updateMany({ parentId: id }, { $set: { parentId: null } });
+  const { users } = await collections();
+  await users.updateMany({}, { $pull: { follows: { id } } });
   await communities.deleteOne({ _id: id });
   refreshAll();
 }
@@ -645,4 +647,29 @@ export async function removeFlyer(fd: FormData) {
   await events.updateOne({ _id: id }, { $unset: { flyer: "" } });
   await deleteImages([ev.flyer.id]);
   refreshAll();
+}
+
+// ---------- following communities ----------
+
+/** Follow or unfollow a community. */
+export async function setFollow(communityId: string, on: boolean): Promise<ActionResult> {
+  const me = await getMe();
+  if (!me) return fail("Sign in to follow communities.");
+  const id = toObjectId(communityId);
+  if (!id) return fail("Unknown community.");
+  const { users, communities } = await collections();
+  if (on) {
+    if (!(await communities.findOne({ _id: id }))) return fail("That community was deleted.");
+    // Only add it once, keeping the original "since" date.
+    await users.updateOne({ _id: me._id, "follows.id": { $ne: id } }, { $push: { follows: { id, since: new Date() } } });
+  } else {
+    await users.updateOne({ _id: me._id }, { $pull: { follows: { id } } });
+  }
+  refreshAll();
+  return { ok: true };
+}
+
+/** Form version of unfollowing, for the Friends page. */
+export async function unfollowCommunity(fd: FormData) {
+  await setFollow(String(fd.get("communityId") ?? ""), false);
 }

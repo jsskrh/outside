@@ -27,6 +27,7 @@ export function toEvent(e: EventDoc): PlannerEvent {
     flyer: e.flyer
       ? { url: flyerUrl(e.flyer.id.toHexString()), width: e.flyer.width, height: e.flyer.height }
       : null,
+    added: (e.createdAt ?? new Date(0)).toISOString(),
     order: e.order ?? 0,
   };
 }
@@ -364,4 +365,11 @@ export async function getFriendsGoing(me: UserDoc, eventId: string) {
     })
     .filter((x): x is Person & { status: (typeof going)[number]["status"] } => !!x)
     .sort((a, b) => Number(b.status === "ticket") - Number(a.status === "ticket"));
+}
+
+/** The communities someone follows, A to Z. */
+export async function getFollowedCommunities(me: UserDoc): Promise<Community[]> {
+  const ids = (me.follows ?? []).map((f) => f.id.toHexString());
+  if (!ids.length) return [];
+  return (await getCommunities()).filter((c) => ids.includes(c.id));
 }
