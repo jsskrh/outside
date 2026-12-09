@@ -8,7 +8,7 @@ import {
   type SuggestionStatus,
   type UserDoc,
 } from "./mongo";
-import type { Community, EventType, Friend, Person, Picks, PlannerEvent } from "./types";
+import { flyerUrl, type Community, type EventType, type Friend, type Person, type Picks, type PlannerEvent } from "./types";
 
 export function toEvent(e: EventDoc): PlannerEvent {
   return {
@@ -24,6 +24,9 @@ export function toEvent(e: EventDoc): PlannerEvent {
     venue: e.venue ?? "",
     seriesId: e.seriesId ? e.seriesId.toHexString() : null,
     status: e.status ?? "",
+    flyer: e.flyer
+      ? { url: flyerUrl(e.flyer.id.toHexString()), width: e.flyer.width, height: e.flyer.height }
+      : null,
     order: e.order ?? 0,
   };
 }
@@ -327,4 +330,38 @@ export async function getCalendarFeed(token: string) {
       pick: status.get(e._id.toHexString()) ?? "want",
     })),
   };
+}
+
+// ---------- single event ----------
+
+export type EventDetails = PlannerEvent & { communities: Community[] };
+
+/** One event with the communities that run it (and their parents), or null
+ *  if it doesn't exist. */
+export async function getEventDetails(id: string): Promise<EventDetails | null> {
+  if (!/^[a-f0-9]{24}$/i.test(id)) return null;
+  const { events } = await collections();
+  const doc = await events.findOne({ _id: new ObjectId(id) });
+  if (!doc) return null;
+  const all = await getCommunities();
+  const event = toEvent(doc);
+  return { ...event, communities: all.filter((c) => event.communityIds.includes(c.id)) };
+}
+
+/** Friends of `me` (people who share their calendar with them) who picked
+ *  this event. */
+export async function getFriendsGoing(me: UserDoc, eventId: string) {
+  const { shares, picks, users } = await collections();
+  const owners = (await shares.find({ viewerId: me._id }).toArray()).map((s) => s.ownerId);
+  if (!owners.length) return [];
+  const going = await picks.find({ eventId: new ObjectId(eventId), userId: { $in: owners } }).toArray();
+  if (!going.length) return [];
+  const people = await users.find({ _id: { $in: going.map((p) => p.userId) } }).toArray();
+  return going
+    .map((p) => {
+      const u = people.find((x) => x._id.equals(p.userId));
+      return u ? { ...toPerson(u), status: p.status } : null;
+    })
+    .filter((x): x is Person & { status: (typeof going)[number]["status"] } => !!x)
+    .sort((a, b) => Number(b.status === "ticket") - Number(a.status === "ticket"));
 }

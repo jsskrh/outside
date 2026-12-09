@@ -76,6 +76,8 @@ Every push to the main branch redeploys automatically.
 - **Members:** **People** lists everyone who has signed in, with when they joined, when they were last active, and whose calendars they can see. **Remove** deletes an account and its sharing; **Remove and block** also stops that Google account from signing in again, until it's unblocked.
 - **Tagging events from a community:** on **Communities**, tap **Pick events** on a community to tick every event it runs in one list, then save.
 - **Communities:** the crews, brands and collectives behind events. Manage them under **Edit events → Communities**. Each has a name and an Instagram link, and can be part of one bigger community, like a crew under the collective that runs it. An event can be run by several communities. Deleting a community keeps its events.
+- **Flyers:** in Edit events, every event has **Add flyer**. The image is shrunk to phone size in the browser (max 1080×1600, under 1 MB), stored in MongoDB's `images` collection, and served from `/img/<id>.jpg` with year-long caching. It shows at the top of the ⓘ details, on the event's page, and as the link preview.
+- **Sharing one event:** the ⓘ details have **Share** (the phone's share sheet, or copy the link). Each event has its own page at `/e/<id>` with a WhatsApp/iMessage preview (flyer, name, date, time, venue, who runs it), who of your friends is going, and **Open in my calendar**, which opens the calendar on that event.
 - **Cancelled or postponed:** set an event's **Status** in Edit events instead of deleting it, so everyone's picks stay. It shows struck through or labelled on the calendar, with a note in the ⓘ details, and stops counting in the stats. When a postponed event gets a new date, change the date and set it back to **On**.
 - **Deleting an event** also removes everyone's picks for it.
 - **Past events:** the edit page shows upcoming events. Tap **Show past events too** to fix an old one.
@@ -102,6 +104,8 @@ Every push to the main branch redeploys automatically.
 | `app/privacy/`, `app/terms/` | Privacy policy and terms of service |
 | `app/admin/` | Add and edit events, communities, suggestions and people |
 | `app/suggest/` | Where members suggest events |
+| `app/e/[id]/` | A single event's shareable page |
+| `app/img/[id]/`, `app/cal/[token]/` | Flyer images and calendar feeds |
 | `app/actions.ts` | Every write (picks, sharing, events). Each one checks who is signed in. |
 | `auth.ts` | Google sign-in (Auth.js) |
 | `lib/mongo.ts` | Database connection, indexes and the first-run event load |
@@ -120,6 +124,7 @@ MongoDB collections in `outside`:
 | `admins` | Emails of admins added in the app (owners come from `ADMIN_EMAILS`) |
 | `suggestions` | Events members suggested, and what happened to them |
 | `blocks` | Google accounts that can't sign in |
+| `images` | Event flyers |
 | `picks` | Who picked which event, and whether it's "want" or "ticket" |
 | `shares` | Who can see whose calendar: `ownerId` lets `viewerId` see it |
 | `meta` | Markers that stop the starting data being loaded twice |

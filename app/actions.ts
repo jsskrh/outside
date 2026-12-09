@@ -4,7 +4,7 @@
 // signed in and validates its input before touching the database.
 
 import { randomBytes } from "node:crypto";
-import { MongoServerError, ObjectId } from "mongodb";
+import { Binary, MongoServerError, ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { signIn, signOut } from "@/auth";
@@ -321,9 +321,17 @@ export async function deleteEvent(fd: FormData) {
   const id = toObjectId(fd.get("id"));
   if (!id) return;
   const { events, picks } = await collections();
+  const ev = await events.findOne({ _id: id }, { projection: { flyer: 1 } });
   await events.deleteOne({ _id: id });
   await picks.deleteMany({ eventId: id });
+  await deleteImages(ev?.flyer ? [ev.flyer.id] : []);
   refreshAll();
+}
+
+async function deleteImages(ids: ObjectId[]) {
+  if (!ids.length) return;
+  const { images } = await collections();
+  await images.deleteMany({ _id: { $in: ids } });
 }
 
 /** Deletes a repeating event and every later repeat in its series, with
@@ -336,11 +344,12 @@ export async function deleteSeriesFrom(fd: FormData) {
   const ev = await events.findOne({ _id: id });
   if (!ev?.seriesId) return;
   const doomed = await events
-    .find({ seriesId: ev.seriesId, date: { $gte: ev.date } }, { projection: { _id: 1 } })
+    .find({ seriesId: ev.seriesId, date: { $gte: ev.date } }, { projection: { _id: 1, flyer: 1 } })
     .toArray();
   const ids = doomed.map((e) => e._id);
   await events.deleteMany({ _id: { $in: ids } });
   await picks.deleteMany({ eventId: { $in: ids } });
+  await deleteImages(doomed.flatMap((e) => (e.flyer ? [e.flyer.id] : [])));
   refreshAll();
 }
 
@@ -585,5 +594,55 @@ export async function dismissSuggestion(fd: FormData) {
     { _id: id, status: "pending" },
     { $set: { status: "dismissed", handledBy: me._id, handledAt: new Date() } },
   );
+  refreshAll();
+}
+
+// ---------- flyers ----------
+
+/** Flyers are shrunk in the browser first, so anything near this size means
+ *  something went wrong. Keeps uploads under the 1 MB server action limit. */
+const MAX_FLYER_BYTES = 950_000;
+const FLYER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/** Sets an event's flyer, replacing any old one. */
+export async function setFlyer(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (!me) return fail("Only admins can add flyers.");
+  const id = toObjectId(fd.get("id"));
+  const file = fd.get("flyer");
+  if (!id || !(file instanceof File)) return fail("Pick an image.");
+  if (!FLYER_TYPES.includes(file.type)) return fail("Use a JPEG, PNG or WebP image.");
+  if (file.size > MAX_FLYER_BYTES) return fail("That image is too big. Try a smaller one.");
+  const width = Math.round(Number(fd.get("width")));
+  const height = Math.round(Number(fd.get("height")));
+  if (!(width > 0 && width <= 4000 && height > 0 && height <= 4000)) return fail("Couldn't read the image size.");
+
+  const { events, images } = await collections();
+  const ev = await events.findOne({ _id: id }, { projection: { flyer: 1 } });
+  if (!ev) return fail("That event was deleted.");
+  const r = await images.insertOne({
+    data: new Binary(Buffer.from(await file.arrayBuffer())),
+    contentType: file.type,
+    width,
+    height,
+    bytes: file.size,
+    createdBy: me._id,
+    createdAt: new Date(),
+  } as never);
+  await events.updateOne({ _id: id }, { $set: { flyer: { id: r.insertedId, width, height } } });
+  await deleteImages(ev.flyer ? [ev.flyer.id] : []);
+  refreshAll();
+  return { ok: true, message: "Flyer saved" };
+}
+
+export async function removeFlyer(fd: FormData) {
+  if (!(await requireAdmin())) return;
+  const id = toObjectId(fd.get("id"));
+  if (!id) return;
+  const { events } = await collections();
+  const ev = await events.findOne({ _id: id }, { projection: { flyer: 1 } });
+  if (!ev?.flyer) return;
+  await events.updateOne({ _id: id }, { $unset: { flyer: "" } });
+  await deleteImages([ev.flyer.id]);
   refreshAll();
 }

@@ -33,8 +33,14 @@ export type PlannerEvent = {
   venue: string; // "" if not known
   seriesId: string | null; // set on events created together as repeats
   status: EventStatus;
+  flyer: Flyer | null;
   order: number;
 };
+
+/** An event flyer: where to load it and its size. */
+export type Flyer = { url: string; width: number; height: number };
+
+export const flyerUrl = (id: string) => `/img/${id}.jpg`;
 
 /** A crew, brand or collective that runs events, e.g. Group Therapy. A
  *  community can sit under one parent, e.g. a crew under a bigger collective. */

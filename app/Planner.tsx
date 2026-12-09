@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setPick, signInWithGoogle, signOutAction } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
+import { ShareEvent } from "@/components/ShareEvent";
 import { SignInNote } from "@/components/SignInNote";
 import {
   addDays,
@@ -75,6 +76,7 @@ export default function Planner({
   today,
   initialViewing,
   initialToast,
+  initialEvent,
 }: {
   events: PlannerEvent[];
   communities: Community[];
@@ -84,6 +86,7 @@ export default function Planner({
   today: string;
   initialViewing: string | null;
   initialToast: string | null;
+  initialEvent: string | null;
 }) {
   const router = useRouter();
   const [picks, setPicks] = useState<Picks>(initialPicks);
@@ -94,10 +97,12 @@ export default function Planner({
   const [viewingId, setViewingId] = useState<string | null>(initialViewing);
   const [showPast, setShowPast] = useState(false);
   const thisMonth = monthKey(today);
-  const [month, setMonth] = useState(thisMonth);
+  // Opened from an event page (?e=<id>): show that event's month and details.
+  const opening = initialEvent ? events.find((e) => e.id === initialEvent) : undefined;
+  const [month, setMonth] = useState(opening ? monthKey(opening.date) : thisMonth);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [askSignIn, setAskSignIn] = useState<SignInReason | null>(null);
-  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(opening?.id ?? null);
   const [toast, setToast] = useState<string | null>(initialToast);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -127,6 +132,15 @@ export default function Planner({
 
   const communityById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities]);
   const details = (detailsId && events.find((e) => e.id === detailsId)) || null;
+
+  // Drop ?e=<id> from the address bar once its details are open, so a reload
+  // doesn't open them again.
+  useEffect(() => {
+    if (!initialEvent) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("e");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, [initialEvent]);
 
   // A message handed over in the URL (e.g. after deleting your account): show
   // it once, then tidy the address bar.
@@ -790,6 +804,17 @@ export default function Planner({
       {details && (
         <div className="sheet" onClick={(ev) => ev.target === ev.currentTarget && setDetailsId(null)}>
           <div className="box details" role="dialog" aria-modal="true" aria-labelledby="details-title">
+            {details.flyer && (
+              <a className="dflyer" href={details.flyer.url} target="_blank" rel="noopener noreferrer">
+                {/* eslint-disable-next-line @next/next/no-img-element -- served from our own /img route */}
+                <img
+                  src={details.flyer.url}
+                  alt={`Flyer for ${details.name}`}
+                  width={details.flyer.width}
+                  height={details.flyer.height}
+                />
+              </a>
+            )}
             <p className={`dtype t-${details.type}`}>
               {TYPE_LABEL[details.type]} · {formatDay(details.date, details.date.slice(0, 4) !== today.slice(0, 4))}
             </p>
@@ -922,9 +947,17 @@ export default function Planner({
               )}
             </section>
 
-            <button type="button" className="pill big done" onClick={() => setDetailsId(null)}>
-              Done
-            </button>
+            <div className="dfoot">
+              <ShareEvent
+                eventId={details.id}
+                title={details.name}
+                text={`${details.name} · ${formatDay(details.date)}`}
+                className="pill big"
+              />
+              <button type="button" className="pill big" onClick={() => setDetailsId(null)}>
+                Done
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -1,5 +1,5 @@
 import "server-only";
-import { MongoClient, MongoServerError, type Db, type ObjectId } from "mongodb";
+import { MongoClient, MongoServerError, type Binary, type Db, type ObjectId } from "mongodb";
 import { isInstagram } from "./links";
 import {
   SEED_COMMUNITIES_1,
@@ -65,6 +65,19 @@ export type SuggestionDoc = {
   createdAt: Date;
 };
 
+/** An uploaded image (event flyers). Never changed once stored: a new flyer
+ *  is a new image, so it can be cached forever. */
+export type ImageDoc = {
+  _id: ObjectId;
+  data: Binary;
+  contentType: string;
+  width: number;
+  height: number;
+  bytes: number;
+  createdBy: ObjectId;
+  createdAt: Date;
+};
+
 /** Someone an owner removed and blocked from signing in again. */
 export type BlockDoc = {
   _id: ObjectId;
@@ -90,6 +103,8 @@ export type EventDoc = {
   seriesId?: ObjectId | null;
   /** Missing or "" means it's on. */
   status?: EventStatus;
+  /** The event's flyer: an image in `images`, and its size. */
+  flyer?: { id: ObjectId; width: number; height: number } | null;
   /** Old single link, moved into ticketUrl or instagramUrl on startup. */
   url?: string;
   order: number;
@@ -168,6 +183,7 @@ export async function collections() {
     admins: d.collection<AdminDoc>("admins"),
     suggestions: d.collection<SuggestionDoc>("suggestions"),
     blocks: d.collection<BlockDoc>("blocks"),
+    images: d.collection<ImageDoc>("images"),
   };
 }
 

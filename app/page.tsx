@@ -22,6 +22,8 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
   const { events, communities, myPicks, friends } = await getPlanner(me, windowStart(today));
   const view = typeof sp.view === "string" ? sp.view : null;
   const toast = sp.deleted === "1" ? "Your account was deleted." : null;
+  // ?e=<id> opens that event's details (links from event pages land here).
+  const openEvent = typeof sp.e === "string" ? sp.e : null;
   return (
     <Planner
       events={events}
@@ -32,6 +34,7 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
       today={today}
       initialViewing={view}
       initialToast={toast}
+      initialEvent={openEvent}
     />
   );
 }
