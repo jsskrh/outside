@@ -62,6 +62,11 @@ export default function PrivacyPage() {
           <b>Your email address</b> is never shown to other people in Outside.
         </li>
         <li>
+          <b>Your calendar link</b>, if you turn on calendar sync, lets anyone who has it see the events you&rsquo;ve
+          picked, with their times and venues. Your calendar app (for example Apple or Google Calendar) fetches it to
+          show them, and keeps a copy under that service&rsquo;s own privacy policy.
+        </li>
+        <li>
           <b>Admins</b>, the people who help edit events, see how many people marked each event, not who. They also
           see the events you suggest, with your name.
         </li>
@@ -114,6 +119,10 @@ export default function PrivacyPage() {
           <b>Delete your account</b> on the <Link href="/friends">Friends</Link> page. This immediately removes your
           account, all your picks, your share link, every sharing connection and your suggestions. It can&rsquo;t be
           undone.
+        </li>
+        <li>
+          <b>Turn off calendar sync</b>, or get a new link, on the <Link href="/friends">Friends</Link> page.
+          Calendars using the old link stop updating.
         </li>
         <li>
           <b>Remove Outside&rsquo;s access</b> to your Google account at{" "}

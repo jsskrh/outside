@@ -112,6 +112,43 @@ export async function createShareLink() {
   refreshAll();
 }
 
+// ---------- calendar sync ----------
+
+// Longer than share links: anyone with this link can read your picks.
+const newCalendarToken = () => randomBytes(18).toString("base64url");
+
+/** Turns on your private calendar feed. */
+export async function createCalendarLink() {
+  const me = await getMe();
+  if (!me) redirect("/");
+  if (!me.calendarToken) {
+    const { users } = await collections();
+    await users.updateOne(
+      { _id: me._id, calendarToken: { $exists: false } },
+      { $set: { calendarToken: newCalendarToken() } },
+    );
+  }
+  refreshAll();
+}
+
+/** Gives you a new feed link; calendars using the old one stop updating. */
+export async function resetCalendarLink() {
+  const me = await getMe();
+  if (!me) redirect("/");
+  const { users } = await collections();
+  await users.updateOne({ _id: me._id }, { $set: { calendarToken: newCalendarToken() } });
+  refreshAll();
+}
+
+/** Turns the feed off. */
+export async function stopCalendarLink() {
+  const me = await getMe();
+  if (!me) redirect("/");
+  const { users } = await collections();
+  await users.updateOne({ _id: me._id }, { $unset: { calendarToken: "" } });
+  refreshAll();
+}
+
 export async function resetShareLink() {
   const me = await getMe();
   if (!me) redirect("/");

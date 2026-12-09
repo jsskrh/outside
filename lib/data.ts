@@ -281,3 +281,50 @@ export async function getMySuggestions(userId: ObjectId): Promise<Suggestion[]> 
     handled: d.handledAt?.toISOString() ?? null,
   }));
 }
+
+// ---------- calendar feed ----------
+
+/** How far back a calendar feed goes, so past nights don't vanish from it. */
+const FEED_PAST_DAYS = 120;
+
+/** The owner of a calendar link and the events they've picked, or null if
+ *  the link doesn't exist (never made, reset, or the account was deleted). */
+export async function getCalendarFeed(token: string) {
+  const { users, picks, events, communities } = await collections();
+  const user = await users.findOne({ calendarToken: token });
+  if (!user) return null;
+  const mine = await picks.find({ userId: user._id }).toArray();
+  const from = new Date(Date.now() - FEED_PAST_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const docs = mine.length
+    ? await events
+        .find({ _id: { $in: mine.map((p) => p.eventId) }, date: { $gte: from } })
+        .sort({ date: 1, order: 1 })
+        .toArray()
+    : [];
+  const ids = [...new Set(docs.flatMap((e) => (e.communityIds ?? []).map((c) => c.toHexString())))];
+  const names = new Map(
+    ids.length
+      ? (await communities.find({ _id: { $in: ids.map((x) => new ObjectId(x)) } }).toArray()).map((c) => [
+          c._id.toHexString(),
+          c.name,
+        ])
+      : [],
+  );
+  const status = new Map(mine.map((p) => [p.eventId.toHexString(), p.status]));
+  return {
+    name: user.name || "Friend",
+    items: docs.map((e) => ({
+      id: e._id.toHexString(),
+      date: e.date,
+      name: e.name,
+      startTime: e.startTime ?? "",
+      endTime: e.endTime ?? "",
+      venue: e.venue ?? "",
+      ticketUrl: e.ticketUrl ?? "",
+      instagramUrl: e.instagramUrl ?? "",
+      communities: (e.communityIds ?? []).map((c) => names.get(c.toHexString())).filter((n): n is string => !!n),
+      eventStatus: e.status ?? "",
+      pick: status.get(e._id.toHexString()) ?? "want",
+    })),
+  };
+}

@@ -30,6 +30,8 @@ export type UserDoc = {
   name: string;
   image: string | null;
   shareToken?: string;
+  /** Secret part of their private calendar feed link, if they turned it on. */
+  calendarToken?: string;
   createdAt: Date;
   lastSignInAt: Date;
   /** Updated at most once an hour while they use the app. */
@@ -180,6 +182,7 @@ async function setup(d: Db) {
   await Promise.all([
     d.collection("users").createIndex({ googleId: 1 }, { unique: true }),
     d.collection("users").createIndex({ shareToken: 1 }, { unique: true, sparse: true }),
+    d.collection("users").createIndex({ calendarToken: 1 }, { unique: true, sparse: true }),
     d.collection("events").createIndex({ date: 1, order: 1 }),
     d.collection("picks").createIndex({ userId: 1, eventId: 1 }, { unique: true }),
     d.collection("picks").createIndex({ eventId: 1 }),

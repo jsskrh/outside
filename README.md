@@ -81,6 +81,7 @@ Every push to the main branch redeploys automatically.
 - **Past events:** the edit page shows upcoming events. Tap **Show past events too** to fix an old one.
 - **How far back the calendar goes:** from the 1st of last month onward. Older events and picks stay in the database, but the page doesn't load them, so it stays fast as the years go by. Change `PAST_MONTHS` in `lib/dates.ts` to show more.
 - **Stats** (want to go, tickets, still to buy, days out) only count events from today on.
+- **Calendar sync:** on **Friends → Add to your calendar**, anyone can turn on a private feed of their picks and add it to Apple or Google Calendar (or any app that takes an `.ics` link). Times are Lagos time; events with no time show as all-day. Got-a-ticket events show as busy, want-to-go ones as free. Cancelled and postponed events say so. The feed is at `/cal/<secret>.ics`, and the link can be reset or turned off.
 - **Sharing:** **Friends → Create my share link**, then copy it or send it on WhatsApp.
   - **Reset link** stops the old link working for anyone who hasn't opened it yet.
   - **Remove** stops one person from seeing your calendar.

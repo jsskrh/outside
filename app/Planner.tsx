@@ -782,6 +782,7 @@ export default function Planner({
             <span aria-hidden>·</span>
           </>
         )}
+        {me && <Link href="/friends#sync">Calendar sync</Link>}
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
       </footer>

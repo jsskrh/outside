@@ -4,8 +4,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import {
+  createCalendarLink,
   createShareLink,
   deleteAccount,
+  resetCalendarLink,
+  stopCalendarLink,
   removeViewer,
   resetShareLink,
   shareBack,
@@ -18,6 +21,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { SignInNote } from "@/components/SignInNote";
 import { getConnections, toPerson } from "@/lib/data";
 import { getMe } from "@/lib/session";
+import { CalendarSync } from "./CalendarSync";
 import { ShareLink } from "./ShareLink";
 
 export const metadata: Metadata = { title: "Friends · Outside" };
@@ -67,6 +71,7 @@ async function Friends() {
   const me = toPerson(meDoc);
   const [{ viewers, canSee }, base] = await Promise.all([getConnections(meDoc), origin()]);
   const link = meDoc.shareToken ? `${base}/s/${meDoc.shareToken}` : null;
+  const feedUrl = meDoc.calendarToken ? `${base}/cal/${meDoc.calendarToken}.ics` : null;
 
   return (
     <>
@@ -159,6 +164,45 @@ async function Friends() {
           </ul>
         ) : (
           <p className="muted">When a friend sends you their link and you open it, they&rsquo;ll show up here.</p>
+        )}
+      </section>
+
+      <section className="card" id="sync">
+        <h2>Add to your calendar</h2>
+        <p className="muted">
+          Your picks show up in your phone&rsquo;s calendar with their times and venues, and stay up to date as you
+          change them. Events you&rsquo;ve got a ticket for show as busy. Apple Calendar checks for changes about
+          every hour; Google can take up to a day.
+        </p>
+        {feedUrl ? (
+          <>
+            <CalendarSync feedUrl={feedUrl} />
+            <p className="muted fine">
+              Anyone with this link can see your picks, so don&rsquo;t post it anywhere.
+            </p>
+            <div className="actions">
+              <form action={resetCalendarLink}>
+                <ConfirmButton
+                  className="pill ghost"
+                  message="Get a new calendar link? Calendars using the old one stop updating, so you'll need to add it again."
+                >
+                  Reset link
+                </ConfirmButton>
+              </form>
+              <form action={stopCalendarLink}>
+                <ConfirmButton
+                  className="pill ghost bad"
+                  message="Turn off calendar sync? Calendars using this link stop updating. Remove the calendar from your phone too."
+                >
+                  Turn off
+                </ConfirmButton>
+              </form>
+            </div>
+          </>
+        ) : (
+          <form action={createCalendarLink} className="actions">
+            <button className="pill pri big">Turn on calendar sync</button>
+          </form>
         )}
       </section>
 
