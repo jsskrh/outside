@@ -244,6 +244,20 @@ export const SEED_COMMUNITIES_12: SeedCommunity[] = [
   },
 ];
 
+const FUTURE_FEST_TICKETS = "https://app.futurefest.live/";
+
+// FutureFest '26 (Lagos, 11 to 20 December): shows at The Oasis.
+export const SEED_COMMUNITIES_13: SeedCommunity[] = [
+  {
+    name: "FutureFest",
+    events: [
+      { name: "BLUR: Convergence", ticketUrl: FUTURE_FEST_TICKETS, add: { date: "2026-12-13", type: "fest" } },
+      { name: "YBNL: The Reunion", ticketUrl: FUTURE_FEST_TICKETS, add: { date: "2026-12-18", type: "fest" } },
+      { name: "M$NEY in Lagos", ticketUrl: FUTURE_FEST_TICKETS, add: { date: "2026-12-20", type: "fest" } },
+    ],
+  },
+];
+
 /** Details for events, matched by name. Each batch runs once and only fills
  *  in fields that are still empty. Times are "HH:MM". */
 export type SeedEventLinks = {
@@ -287,6 +301,34 @@ export const SEED_EVENT_LINKS_5: SeedEventLinks[] = [
     startTime: "16:00",
     endTime: "04:00",
     venue: "Sol Beach, Elegushi Private Beach Gate 2",
+  },
+];
+
+export const SEED_EVENT_LINKS_6: SeedEventLinks[] = [
+  { name: "BLUR: Convergence", venue: "The Oasis" },
+  { name: "YBNL: The Reunion", venue: "The Oasis" },
+  { name: "M$NEY in Lagos", venue: "The Oasis" },
+];
+
+/** Lineups, in order, for events that don't have one yet. */
+export type SeedLineup = { event: string; lineup: string[] };
+
+export const SEED_LINEUPS_1: SeedLineup[] = [
+  { event: "BLUR: Convergence", lineup: ["Kaytranada"] },
+  { event: "YBNL: The Reunion", lineup: ["Olamide", "Fireboy", "Pheelz", "Young Jonn", "Adekunle Gold"] },
+  {
+    event: "Klub Aniko",
+    lineup: [
+      "Que DJ",
+      "General C'Mamane",
+      "J Gadget",
+      "WeAreAllChemicals",
+      "Axara",
+      "Sunrise",
+      "IDKTITO",
+      "Davina.Sed",
+      "Spirals",
+    ],
   },
 ];
 

@@ -14,14 +14,18 @@ import {
   SEED_COMMUNITIES_10,
   SEED_COMMUNITIES_11,
   SEED_COMMUNITIES_12,
+  SEED_COMMUNITIES_13,
   SEED_EVENT_LINKS_1,
   SEED_EVENT_LINKS_2,
   SEED_EVENT_LINKS_3,
   SEED_EVENT_LINKS_4,
   SEED_EVENT_LINKS_5,
+  SEED_EVENT_LINKS_6,
   SEED_DJS_1,
+  SEED_LINEUPS_1,
   type SeedCommunity,
   type SeedDJ,
+  type SeedLineup,
   type SeedEventLinks,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
@@ -270,6 +274,9 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:djs-1", () => seedDJs(d, SEED_DJS_1));
   await runOnce(d, "seeded:communities-12", () => seedCommunities(d, SEED_COMMUNITIES_12));
   await runOnce(d, "seeded:event-details-2", () => seedEventLinks(d, SEED_EVENT_LINKS_5));
+  await runOnce(d, "seeded:communities-13", () => seedCommunities(d, SEED_COMMUNITIES_13));
+  await runOnce(d, "seeded:event-details-3", () => seedEventLinks(d, SEED_EVENT_LINKS_6));
+  await runOnce(d, "seeded:lineups-1", () => seedLineups(d, SEED_LINEUPS_1));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -418,6 +425,29 @@ async function fillEventLinks(d: Db, ev: SeedEventLinks) {
 
 async function seedEventLinks(d: Db, list: SeedEventLinks[]) {
   for (const ev of list) await fillEventLinks(d, ev);
+}
+
+/** Sets lineups on events that don't have one yet, adding any new DJs. */
+async function seedLineups(d: Db, list: SeedLineup[]) {
+  const djs = d.collection<DJDoc>("djs");
+  const events = d.collection<EventDoc>("events");
+  for (const s of list) {
+    const ids: ObjectId[] = [];
+    for (const name of s.lineup) {
+      const nameKey = communityKey(name);
+      await djs.updateOne(
+        { nameKey },
+        { $setOnInsert: { name, nameKey, instagramUrl: "", createdAt: new Date() } },
+        { upsert: true },
+      );
+      const dj = await djs.findOne({ nameKey });
+      if (dj) ids.push(dj._id);
+    }
+    await events.updateMany(
+      { name: s.event, $or: [{ lineup: { $exists: false } }, { lineup: { $size: 0 } }] },
+      { $set: { lineup: ids } },
+    );
+  }
 }
 
 /** Adds DJs (keeping any already there) and puts them on their events' lineups. */
