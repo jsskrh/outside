@@ -1,4 +1,4 @@
-import type { EventType } from "./types";
+import type { ArtistKind, EventType } from "./types";
 
 // Communities loaded into the database, with the events they run. Each batch
 // runs once. Events are matched by exact name. Instagram and ticket links are
@@ -610,4 +610,57 @@ export const SEED_EVENT_LINKS_13: SeedEventLinks[] = [
     venue: "Euphoria 360 Hub, Ikeja",
     ticketUrl: "https://www.monochroma.live/",
   },
+];
+
+/** Artists' Instagram links, filled in only where an artist has none yet (so an
+ *  admin's edit wins). Adds the artist if they aren't in the app yet. `kind`
+ *  replaces the default "dj" (an admin's other choice stays). */
+export type SeedArtistLink = { name: string; instagramUrl: string; kind?: ArtistKind };
+
+export const SEED_ARTIST_LINKS_1: SeedArtistLink[] = [
+  { name: "KND", instagramUrl: "https://www.instagram.com/kingnonsoduke/" },
+  { name: "Aniko", instagramUrl: "https://www.instagram.com/aniko.xyz/" },
+  // WAAC.
+  { name: "WeAreAllChemicals", instagramUrl: "https://www.instagram.com/blessing_ewona/" },
+  { name: "Yosa", instagramUrl: "https://www.instagram.com/yosa.jpeg/" },
+  // Plays b2b with Partyboy as "Proton b2b Partyboy".
+  { name: "Proton", instagramUrl: "https://www.instagram.com/being__proton/" },
+  { name: "Finding Alli", instagramUrl: "https://www.instagram.com/findingalli_/" },
+  { name: "Nasty Mane", instagramUrl: "https://www.instagram.com/nm_mp3/" },
+  // Plays b2b with Osagie.
+  { name: "Bigfootinyourface", instagramUrl: "https://www.instagram.com/bigfootinyourface/" },
+  // Plays b2b with Proton.
+  { name: "Partyboy", instagramUrl: "https://www.instagram.com/partyboydafe/" },
+  { name: "KOD", instagramUrl: "https://www.instagram.com/livewith_kod/" },
+  { name: "Abiodun", instagramUrl: "https://www.instagram.com/abiodun__/" },
+  { name: "Blackseid", instagramUrl: "https://www.instagram.com/blackseidthedj/" },
+  { name: "Shimza", instagramUrl: "https://www.instagram.com/shimza.dj/" },
+  { name: "Pa Ngu", instagramUrl: "https://www.instagram.com/pa_ngu_official/" },
+  { name: "Sons of Ubuntu", instagramUrl: "https://www.instagram.com/sonsofubuntu/" },
+  { name: "Tobi Peter", instagramUrl: "https://www.instagram.com/tobipeter8/" },
+  { name: "Kevin LNDN", instagramUrl: "https://www.instagram.com/kevinlndn_beats/" },
+  { name: "AFTRS", instagramUrl: "https://www.instagram.com/__aftrs/" },
+  { name: "Ayotee", instagramUrl: "https://www.instagram.com/ayoteerocks/", kind: "live" },
+  { name: "Marquay", instagramUrl: "https://www.instagram.com/iam.marquay/" },
+  { name: "Banz", instagramUrl: "https://www.instagram.com/banz_gram/" },
+  { name: "Soundsoface", instagramUrl: "https://www.instagram.com/soundsoface/" },
+  // Plays b2b with Syefyee.
+  { name: "Shoklate", instagramUrl: "https://www.instagram.com/_tallglassofchocolate/" },
+  { name: "Syefyee", instagramUrl: "https://www.instagram.com/syefyee/" },
+  { name: "Oko Madam", instagramUrl: "https://www.instagram.com/okomadam.wav/" },
+  { name: "Muri Thunder", instagramUrl: "https://www.instagram.com/muri_thunderr/" },
+  { name: "IDKTITO", instagramUrl: "https://www.instagram.com/idktito_/" },
+  { name: "Doghousetv", instagramUrl: "https://www.instagram.com/doghousetvvv/" },
+  // Funsyde is Sigag's alter ego: one artist, under the name they're billed by.
+  { name: "Funsyde", instagramUrl: "https://www.instagram.com/sigaglauren/" },
+  { name: "Earthsurfing", instagramUrl: "https://www.instagram.com/earthsurfing_/" },
+];
+
+// King Nonso Duke goes by KND on flyers, and splitting "KND b2b Icey" into its
+// artists makes a "KND". Settle on that name, merging the longer one into it
+// (runs after the b2b split, so it catches the "KND" the split adds).
+// Sigag and Funsyde are the same person; any "Sigag" folds into Funsyde.
+export const SEED_ARTIST_RENAMES_2: SeedArtistRename[] = [
+  { from: "KND (King Nonso Duke)", to: "KND" },
+  { from: "Sigag", to: "Funsyde" },
 ];

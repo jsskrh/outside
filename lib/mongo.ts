@@ -43,9 +43,12 @@ import {
   SEED_LINEUPS_5,
   SEED_LINEUPS_6,
   SEED_ARTIST_RENAMES_1,
+  SEED_ARTIST_RENAMES_2,
   SEED_LINEUP_ADDS_1,
   SEED_LINEUPS_7,
   SEED_EVENT_LINKS_13,
+  SEED_ARTIST_LINKS_1,
+  type SeedArtistLink,
   type SeedArtistRename,
   type SeedCommunity,
   type SeedDatedEvent,
@@ -332,8 +335,11 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:lineup-adds-1", () => addToLineups(d, SEED_LINEUP_ADDS_1));
   await runOnce(d, "seeded:lineups-7", () => seedLineups(d, SEED_LINEUPS_7));
   await runOnce(d, "seeded:event-details-8", () => seedEventLinks(d, SEED_EVENT_LINKS_13));
+  await runOnce(d, "seeded:artist-links-1", () => seedArtistLinks(d, SEED_ARTIST_LINKS_1));
   await runOnce(d, "migrated:artist-kinds", () => setArtistKinds(d));
   await runOnce(d, "migrated:b2b-members", () => splitBackToBacks(d.collection<DJDoc>("djs")));
+  // After the b2b split, which can add a solo "KND".
+  await runOnce(d, "renamed:artists-2", () => renameArtists(d, SEED_ARTIST_RENAMES_2));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -547,6 +553,35 @@ async function addToLineups(d: Db, list: SeedLineupAdd[]) {
         { _id: e._id },
         { $push: { lineup: s.at === "start" ? { $each: add, $position: 0 } : { $each: add } } },
       );
+    }
+  }
+}
+
+/** Gives artists their Instagram where they have none yet, adding any artist who
+ *  isn't in the app. */
+async function seedArtistLinks(d: Db, list: SeedArtistLink[]) {
+  const djs = d.collection<DJDoc>("djs");
+  for (const a of list) {
+    const nameKey = communityKey(a.name);
+    await djs.updateOne(
+      { nameKey },
+      {
+        $setOnInsert: {
+          name: a.name,
+          nameKey,
+          instagramUrl: a.instagramUrl,
+          ...(a.kind ? { kind: a.kind } : {}),
+          createdAt: new Date(),
+        },
+      },
+      { upsert: true },
+    );
+    await djs.updateOne(
+      { nameKey, $or: [{ instagramUrl: "" }, { instagramUrl: { $exists: false } }] },
+      { $set: { instagramUrl: a.instagramUrl } },
+    );
+    if (a.kind) {
+      await djs.updateOne({ nameKey, $or: [{ kind: { $exists: false } }, { kind: "dj" }] }, { $set: { kind: a.kind } });
     }
   }
 }
