@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { submitTo } from "@/components/submitForm";
 import { addCommunity, deleteCommunity, saveCommunity } from "@/app/actions";
@@ -11,13 +10,11 @@ export function CommunityForm({
   all,
   eventCount = 0,
   hasChildren = false,
-  showPickLink = true,
 }: {
   community?: Community;
   all: Community[];
   eventCount?: number;
   hasChildren?: boolean;
-  showPickLink?: boolean;
 }) {
   const [state, action, pending] = useActionState(community ? saveCommunity : addCommunity, null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -81,11 +78,6 @@ export function CommunityForm({
           </button>
         )}
         {state && (state.ok ? <span className="ok">{state.message}</span> : <span className="err">{state.error}</span>)}
-        {community && showPickLink && (
-          <Link className="pill" href={`/admin/communities/${community.id}`}>
-            Pick events ({eventCount})
-          </Link>
-        )}
       </div>
     </form>
   );

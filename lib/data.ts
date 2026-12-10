@@ -4,6 +4,7 @@ import {
   collections,
   isDuplicateKey,
   type CommunityDoc,
+  type DJDoc,
   type EventDoc,
   type SuggestionStatus,
   type UserDoc,
@@ -51,11 +52,34 @@ export function toCommunity(c: CommunityDoc): Community {
   };
 }
 
-/** Every DJ, A to Z. */
+export function toDJ(d: DJDoc): DJ {
+  return { id: d._id.toHexString(), name: d.name, instagramUrl: d.instagramUrl ?? "", kind: d.kind ?? "dj" };
+}
+
+/** Every artist, A to Z. */
 export async function getDJs(): Promise<DJ[]> {
   const { djs } = await collections();
   const docs = await djs.find().sort({ nameKey: 1 }).toArray();
-  return docs.map((d) => ({ id: d._id.toHexString(), name: d.name, instagramUrl: d.instagramUrl ?? "" }));
+  return docs.map(toDJ);
+}
+
+/** One artist and every event they're on, soonest first, or null. */
+export async function getArtist(id: string): Promise<{ artist: DJ; events: PlannerEvent[] } | null> {
+  if (!/^[a-f0-9]{24}$/i.test(id)) return null;
+  const { djs, events } = await collections();
+  const _id = new ObjectId(id);
+  const doc = await djs.findOne({ _id });
+  if (!doc) return null;
+  const docs = await events.find({ lineup: _id }).sort({ date: 1, order: 1 }).toArray();
+  return { artist: toDJ(doc), events: docs.map(toEvent) };
+}
+
+/** One event, or null if it doesn't exist. */
+export async function getEvent(id: string): Promise<PlannerEvent | null> {
+  if (!/^[a-f0-9]{24}$/i.test(id)) return null;
+  const { events } = await collections();
+  const doc = await events.findOne({ _id: new ObjectId(id) });
+  return doc ? toEvent(doc) : null;
 }
 
 /** How many events each DJ is on. */
@@ -269,6 +293,7 @@ export type Suggestion = {
   by: string; // suggester's name
   created: string;
   handled: string | null; // when an admin added or dismissed it
+  eventId?: string; // the event it became, once added
 };
 
 export async function getSuggestions(status: SuggestionStatus | "handled", limit = 50): Promise<Suggestion[]> {
@@ -291,6 +316,7 @@ export async function getSuggestions(status: SuggestionStatus | "handled", limit
     by: people.find((u) => u._id.equals(d.userId))?.name ?? "Someone",
     created: d.createdAt.toISOString(),
     handled: d.handledAt?.toISOString() ?? null,
+    eventId: d.eventId?.toHexString(),
   }));
 }
 

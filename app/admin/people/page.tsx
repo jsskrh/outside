@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { removeAdmin, removeMember, signInWithGoogle, unblock } from "@/app/actions";
+import { removeAdmin, removeMember, unblock } from "@/app/actions";
 import { Avatar } from "@/components/Avatar";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { getAdmins, getBlocks, getMembers } from "@/lib/data";
@@ -14,29 +13,19 @@ export const metadata: Metadata = { title: "People · Outside" };
 
 export default function PeoplePage() {
   return (
-    <main className="page wide">
-      <Link className="back" href="/admin">
-        ← Back to events
-      </Link>
+    <>
       <h1>People</h1>
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <People />
       </Suspense>
-    </main>
+    </>
   );
 }
 
 async function People() {
   await connection();
   const me = await getMe();
-  if (!me) {
-    return (
-      <form action={signInWithGoogle} className="actions">
-        <input type="hidden" name="redirectTo" value="/admin/people" />
-        <button className="pill pri big">Sign in with Google</button>
-      </form>
-    );
-  }
+  if (!me) return null;
   if (!isOwner(me)) return <p className="muted">Only owners can manage people.</p>;
 
   const [admins, members, blocks] = await Promise.all([getAdmins(), getMembers(), getBlocks()]);

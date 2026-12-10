@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { signInWithGoogle } from "@/app/actions";
 import { getActivity } from "@/lib/data";
 import { TIME_ZONE } from "@/lib/dates";
 import { getMe, isAdmin, isOwner } from "@/lib/session";
@@ -22,30 +20,20 @@ const timeFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "n
 
 export default function ActivityPage() {
   return (
-    <main className="page wide">
-      <Link className="back" href="/admin">
-        ← Back to events
-      </Link>
+    <>
       <h1>Activity</h1>
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <Activity />
       </Suspense>
-    </main>
+    </>
   );
 }
 
 async function Activity() {
   await connection();
   const me = await getMe();
-  if (!me) {
-    return (
-      <form action={signInWithGoogle} className="actions">
-        <input type="hidden" name="redirectTo" value="/admin/activity" />
-        <button className="pill pri big">Sign in with Google</button>
-      </form>
-    );
-  }
-  if (!(await isAdmin(me))) return <p className="muted">Only admins can see activity.</p>;
+  if (!me) return null;
+  if (!(await isAdmin(me))) return null;
 
   const owner = isOwner(me);
   const entries = await getActivity(owner);

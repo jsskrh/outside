@@ -49,8 +49,31 @@ export type PlannerEvent = {
   order: number;
 };
 
-/** A DJ, shown in event lineups. */
-export type DJ = { id: string; name: string; instagramUrl: string };
+/** What an artist does on a lineup. "Artist" is the word for all of them. */
+export const ARTIST_KINDS = ["dj", "live", "comedian", "host"] as const;
+export type ArtistKind = (typeof ARTIST_KINDS)[number];
+
+export const ARTIST_KIND_LABEL: Record<ArtistKind, string> = {
+  dj: "DJ",
+  live: "Live act",
+  comedian: "Comedian",
+  host: "Host / MC",
+};
+
+/** Plural headings, for admin filters and lineups that mix kinds. */
+export const ARTIST_KIND_PLURAL: Record<ArtistKind, string> = {
+  dj: "DJs",
+  live: "Live acts",
+  comedian: "Comedians",
+  host: "Hosts",
+};
+
+/** The kind a new name typed into a lineup gets: comedy shows book
+ *  comedians, everything else defaults to DJ. Admins fix the rest. */
+export const guessArtistKind = (type: EventType): ArtistKind => (type === "comedy" ? "comedian" : "dj");
+
+/** An artist (DJ, live act, comedian or host), shown in event lineups. */
+export type DJ = { id: string; name: string; instagramUrl: string; kind: ArtistKind };
 
 /** A community someone follows, and when they started (ISO). */
 export type Follow = { id: string; since: string };

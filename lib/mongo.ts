@@ -45,7 +45,7 @@ import {
   type SeedEventLinks,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
-import type { EventStatus, EventType, Status } from "./types";
+import type { ArtistKind, EventStatus, EventType, Status } from "./types";
 
 export type UserDoc = {
   _id: ObjectId;
@@ -92,13 +92,15 @@ export type SuggestionDoc = {
   createdAt: Date;
 };
 
-/** A DJ who plays at events. */
+/** An artist on event lineups: a DJ, live act, comedian or host. */
 export type DJDoc = {
   _id: ObjectId;
   name: string;
   /** Lower-case name, unique, so lineups reuse the same DJ. */
   nameKey: string;
   instagramUrl: string;
+  /** Missing on artists added before kinds existed; read as "dj". */
+  kind?: ArtistKind;
   createdAt: Date;
 };
 
@@ -308,6 +310,7 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:lineups-4", () => seedLineups(d, SEED_LINEUPS_4));
   await runOnce(d, "seeded:lineups-5", () => seedLineups(d, SEED_LINEUPS_5));
   await runOnce(d, "seeded:event-details-6", () => seedEventLinks(d, SEED_EVENT_LINKS_11));
+  await runOnce(d, "migrated:artist-kinds", () => setArtistKinds(d));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -532,4 +535,21 @@ async function seedNewEvents(d: Db, list: SeedNewEvent[]) {
     d,
     list.filter((ev) => ev.lineup?.length).map((ev) => ({ event: ev.name, lineup: ev.lineup! })),
   );
+}
+
+// Singers and bands already on lineups. Everyone else on a comedy show's
+// lineup is a comedian, and the rest are DJs until an admin says otherwise.
+const LIVE_ACTS = ["Olamide", "Fireboy", "Pheelz", "Young Jonn", "Adekunle Gold", "Cobhams Asuquo"];
+
+/** Gives every artist added before kinds existed a kind. Leaves any kind
+ *  already set alone, so it's safe to repeat. */
+async function setArtistKinds(d: Db) {
+  const djs = d.collection<DJDoc>("djs");
+  const events = d.collection<EventDoc>("events");
+  const unset = { kind: { $exists: false } };
+  const set = (kind: ArtistKind) => ({ $set: { kind } });
+  await djs.updateMany({ ...unset, nameKey: { $in: LIVE_ACTS.map(communityKey) } }, set("live"));
+  const comedy = (await events.distinct("lineup", { type: "comedy" })).filter((id): id is ObjectId => !!id);
+  if (comedy.length) await djs.updateMany({ ...unset, _id: { $in: comedy } }, set("comedian"));
+  await djs.updateMany(unset, set("dj"));
 }

@@ -2,42 +2,33 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { signInWithGoogle } from "@/app/actions";
 import { getCommunities, getCommunityEventCounts } from "@/lib/data";
-import { getMe, isAdmin } from "@/lib/session";
+import { instagramHandle } from "@/lib/links";
+import { getAdmin } from "@/lib/session";
 import { CommunityForm } from "../CommunityForm";
 
-export const metadata: Metadata = { title: "Communities · Outside" };
+export const metadata: Metadata = { title: "Communities · Outside admin" };
 
 export default function CommunitiesPage() {
   return (
-    <main className="page wide">
-      <Link className="back" href="/admin">
-        ← Back to events
-      </Link>
+    <>
       <h1>Communities</h1>
+      <p className="muted">
+        The crews, brands and collectives behind events. A community can be part of a bigger one, like a crew under
+        the collective that runs it. Open one to edit it or pick its events.
+      </p>
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <Communities />
       </Suspense>
-    </main>
+    </>
   );
 }
 
 async function Communities() {
   await connection();
-  const me = await getMe();
-  if (!me) {
-    return (
-      <form action={signInWithGoogle} className="actions">
-        <input type="hidden" name="redirectTo" value="/admin/communities" />
-        <button className="pill pri big">Sign in with Google</button>
-      </form>
-    );
-  }
-  if (!(await isAdmin(me))) return <p className="muted">Only admins can edit communities.</p>;
+  if (!(await getAdmin())) return null;
 
   const [all, counts] = await Promise.all([getCommunities(), getCommunityEventCounts()]);
-  const parentIds = new Set(all.map((c) => c.parentId).filter(Boolean));
   // Top-level communities, each followed by the ones under it.
   const ordered = all
     .filter((c) => !c.parentId)
@@ -45,19 +36,28 @@ async function Communities() {
 
   return (
     <>
-      <p className="muted">
-        The crews, brands and collectives behind events. Tick them on an event to show who runs it. A community can be
-        part of a bigger one, like a crew under the collective that runs it.
-      </p>
-      <section className="card">
-        <h2 style={{ marginBottom: 10 }}>Add a community</h2>
+      <details className="card addbox">
+        <summary>
+          <span className="pill pri">+ Add a community</span>
+        </summary>
         <CommunityForm all={all} />
-      </section>
-      {ordered.map((c) => (
-        <div className={`card ${c.parentId ? "sub" : ""}`} key={c.id}>
-          <CommunityForm community={c} all={all} eventCount={counts[c.id] ?? 0} hasChildren={parentIds.has(c.id)} />
-        </div>
-      ))}
+      </details>
+      <ul className="rows">
+        {ordered.map((c) => {
+          const n = counts[c.id] ?? 0;
+          const handle = c.instagramUrl ? (instagramHandle(c.instagramUrl) ?? "Instagram") : null;
+          return (
+            <li key={c.id} className={`row ${c.parentId ? "child" : ""}`}>
+              <Link className="row-main" href={`/admin/communities/${c.id}`}>
+                <b>{c.name}</b>
+                <small>
+                  {handle ?? <span className="miss">No Instagram</span>} · {n} {n === 1 ? "event" : "events"}
+                </small>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }

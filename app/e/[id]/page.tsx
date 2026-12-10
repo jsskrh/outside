@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
 import { Avatar } from "@/components/Avatar";
 import { ShareEvent } from "@/components/ShareEvent";
+import { Lineup } from "@/components/Lineup";
 import { SignInNote } from "@/components/SignInNote";
 import { getEventDetails, getFriendsGoing, type EventDetails } from "@/lib/data";
 import { formatDay, formatTimeRange, todayISO } from "@/lib/dates";
@@ -111,28 +112,7 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
         </div>
       )}
 
-      {e.djs.length > 0 && (
-        <section className="dsec">
-          <h5>Lineup</h5>
-          <p className="lineup">
-            {e.djs.map((d, i) => {
-              const ig = safeUrl(d.instagramUrl);
-              return (
-                <span key={d.id}>
-                  {i > 0 && <span className="sep"> · </span>}
-                  {ig ? (
-                    <a href={ig} {...ext}>
-                      {d.name}
-                    </a>
-                  ) : (
-                    d.name
-                  )}
-                </span>
-              );
-            })}
-          </p>
-        </section>
-      )}
+      <Lineup artists={e.djs} />
 
       {e.communities.length > 0 && (
         <section className="dsec">

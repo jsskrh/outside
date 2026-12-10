@@ -49,3 +49,11 @@ export const isAdmin = cache(async (user: UserDoc | null): Promise<boolean> => {
   const { admins } = await collections();
   return !!(await admins.findOne({ email: user.email.toLowerCase() }));
 });
+
+/** The signed-in user if they're an admin, otherwise null. Every admin page
+ *  and action checks this itself: the admin layout's sign-in screen doesn't
+ *  stop a page from rendering. */
+export async function getAdmin(): Promise<UserDoc | null> {
+  const me = await getMe();
+  return (await isAdmin(me)) ? me : null;
+}

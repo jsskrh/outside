@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { setFollow, setPick, setWent, signInWithGoogle, signOutAction } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
 import { ShareEvent } from "@/components/ShareEvent";
+import { Lineup } from "@/components/Lineup";
 import { SignInNote } from "@/components/SignInNote";
 import {
   addDays,
@@ -792,11 +793,11 @@ export default function Planner({
                     href={me.waiting ? "/admin/suggestions" : "/admin"}
                     aria-label={
                       me.waiting
-                        ? `Edit events, ${me.waiting} ${plural(me.waiting, "suggestion", "suggestions")} waiting`
-                        : "Edit events"
+                        ? `Admin, ${me.waiting} ${plural(me.waiting, "suggestion", "suggestions")} waiting`
+                        : "Admin"
                     }
                   >
-                    <span className="long">Edit events</span>
+                    <span className="long">Admin</span>
                     <span className="short glyph" aria-hidden>✎</span>
                     {me.waiting > 0 && <i className="dot" aria-hidden />}
                   </Link>
@@ -1089,28 +1090,7 @@ export default function Planner({
               </div>
             )}
 
-            {lineupOf(details).length > 0 && (
-              <section className="dsec">
-                <h5>Lineup</h5>
-                <p className="lineup">
-                  {lineupOf(details).map((d, i) => {
-                    const ig = safeUrl(d.instagramUrl);
-                    return (
-                      <span key={d.id}>
-                        {i > 0 && <span className="sep"> · </span>}
-                        {ig ? (
-                          <a href={ig} {...ext}>
-                            {d.name}
-                          </a>
-                        ) : (
-                          d.name
-                        )}
-                      </span>
-                    );
-                  })}
-                </p>
-              </section>
-            )}
+            <Lineup artists={lineupOf(details)} />
 
             {runBy(details).length > 0 && (
               <section className="dsec">

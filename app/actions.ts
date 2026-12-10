@@ -21,8 +21,19 @@ import {
 import { eventLabel, logActivity } from "@/lib/activity";
 import { isInstagram, normalizeLink } from "@/lib/links";
 import { collections, communityKey, isDuplicateKey, type EventDoc } from "@/lib/mongo";
-import { getMe, isAdmin, isOwner, isOwnerEmail, toObjectId } from "@/lib/session";
-import { EVENT_STATUSES, EVENT_TYPES, STATUSES, type EventStatus, type EventType, type Status } from "@/lib/types";
+import { getAdmin, getMe, isOwner, isOwnerEmail, toObjectId } from "@/lib/session";
+import {
+  ARTIST_KIND_LABEL,
+  ARTIST_KINDS,
+  EVENT_STATUSES,
+  EVENT_TYPES,
+  STATUSES,
+  guessArtistKind,
+  type ArtistKind,
+  type EventStatus,
+  type EventType,
+  type Status,
+} from "@/lib/types";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string } | null;
 
@@ -274,6 +285,7 @@ async function readEventForm(fd: FormData) {
   const lineupNames = parseLineup(String(fd.get("lineup") ?? ""));
   if (lineupNames.length > MAX_LINEUP) return fail(`Keep the lineup to ${MAX_LINEUP} names.`);
   if (lineupNames.some((n) => n.length > 60)) return fail("Artist names must be under 60 characters.");
+  const newKind = guessArtistKind(type as EventType);
   return {
     ok: true as const,
     value: {
@@ -287,7 +299,7 @@ async function readEventForm(fd: FormData) {
       endTime,
       venue,
       status,
-      lineup: await resolveDJs(lineupNames),
+      lineup: await resolveDJs(lineupNames, newKind),
     },
   };
 }
@@ -309,9 +321,9 @@ function parseLineup(raw: string): string[] {
   return out;
 }
 
-/** Finds each DJ by name (any capitalisation), adding new ones, and returns
- *  their ids in lineup order. */
-async function resolveDJs(names: string[]): Promise<ObjectId[]> {
+/** Finds each artist by name (any capitalisation), adding new ones as
+ *  `newKind`, and returns their ids in lineup order. */
+async function resolveDJs(names: string[], newKind: ArtistKind): Promise<ObjectId[]> {
   if (!names.length) return [];
   const { djs } = await collections();
   const ids: ObjectId[] = [];
@@ -319,7 +331,7 @@ async function resolveDJs(names: string[]): Promise<ObjectId[]> {
     const nameKey = communityKey(name);
     const doc = await djs.findOneAndUpdate(
       { nameKey },
-      { $setOnInsert: { name, nameKey, instagramUrl: "", createdAt: new Date() } },
+      { $setOnInsert: { name, nameKey, instagramUrl: "", kind: newKind, createdAt: new Date() } },
       { upsert: true, returnDocument: "after" },
     );
     if (doc) ids.push(doc._id);
@@ -403,10 +415,7 @@ async function describeEventChanges(
   return out;
 }
 
-async function requireAdmin() {
-  const me = await getMe();
-  return (await isAdmin(me)) ? me : null;
-}
+const requireAdmin = getAdmin;
 
 async function nextOrder(date: string) {
   const { events } = await collections();
@@ -424,8 +433,10 @@ export async function addEvent(_prev: ActionResult, fd: FormData): Promise<Actio
   const { events } = await collections();
   const seriesId = dates.value.length > 1 ? new ObjectId() : null;
   const now = new Date();
+  let firstId: ObjectId | null = null;
   for (const date of dates.value) {
-    await events.insertOne({ ...form.value, date, seriesId, order: await nextOrder(date), createdAt: now } as never);
+    const r = await events.insertOne({ ...form.value, date, seriesId, order: await nextOrder(date), createdAt: now } as never);
+    firstId ??= r.insertedId;
   }
   refreshAll();
   const n = dates.value.length;
@@ -436,7 +447,8 @@ export async function addEvent(_prev: ActionResult, fd: FormData): Promise<Actio
       ? `added ${form.value.name}, repeating ${n} times from ${formatDay(form.value.date)}`
       : `added ${eventLabel(form.value)}`,
   );
-  return { ok: true, message: n > 1 ? `Added ${form.value.name} ${n} times` : `Added ${form.value.name}` };
+  // On to the new event's page, where the flyer goes.
+  redirect(`/admin/events/${firstId!.toHexString()}?added=${n}`);
 }
 
 export async function saveEvent(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -469,6 +481,7 @@ export async function deleteEvent(fd: FormData) {
   await deleteImages(ev?.flyer ? [ev.flyer.id] : []);
   refreshAll();
   if (ev) await logActivity(me, "events", `deleted ${eventLabel(ev)}`);
+  redirect("/admin");
 }
 
 async function deleteImages(ids: ObjectId[]) {
@@ -496,6 +509,7 @@ export async function deleteSeriesFrom(fd: FormData) {
   await deleteImages(doomed.flatMap((e) => (e.flyer ? [e.flyer.id] : [])));
   refreshAll();
   await logActivity(me, "events", `deleted ${ev.name} from ${formatDay(ev.date)} on (${ids.length} repeats)`);
+  redirect("/admin");
 }
 
 // ---------- admin: communities ----------
@@ -576,6 +590,7 @@ export async function deleteCommunity(fd: FormData) {
   await communities.deleteOne({ _id: id });
   refreshAll();
   if (gone) await logActivity(me, "communities", `deleted the community ${gone.name}`);
+  redirect("/admin/communities");
 }
 
 /** Sets which of the listed events a community is on: ticked ones get it,
@@ -760,7 +775,7 @@ export async function addSuggestion(_prev: ActionResult, fd: FormData): Promise<
   refreshAll();
   const by = await (await collections()).users.findOne({ _id: suggestion.userId });
   await logActivity(me, "suggestions", `added ${eventLabel({ name, date })} from ${by ? `${by.name}'s` : "a"} suggestion`);
-  return { ok: true, message: `Added ${name}. Edit it on Edit events to add more.` };
+  return { ok: true, message: `Added ${name}. Open it under Events to add the rest.` };
 }
 
 export async function dismissSuggestion(fd: FormData) {
@@ -856,14 +871,18 @@ export async function unfollowCommunity(fd: FormData) {
   await setFollow(String(fd.get("communityId") ?? ""), false);
 }
 
-// ---------- admin: artists (DJs, singers, anyone on a lineup) ----------
+// ---------- admin: artists (DJs, live acts, comedians, hosts) ----------
+
+const readKind = (v: unknown) => (ARTIST_KINDS.includes(v as ArtistKind) ? (v as ArtistKind) : null);
 
 async function readDJForm(fd: FormData) {
   const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ");
   if (!name || name.length > 60) return fail("Name must be 1 to 60 characters.");
+  const kind = readKind(fd.get("kind"));
+  if (!kind) return fail("Pick what they do.");
   const insta = readLink(fd, "instagramUrl", "Instagram link");
   if (!insta.ok) return insta;
-  return { ok: true as const, value: { name, nameKey: communityKey(name), instagramUrl: insta.value } };
+  return { ok: true as const, value: { name, nameKey: communityKey(name), kind, instagramUrl: insta.value } };
 }
 
 export async function addDJ(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -879,7 +898,7 @@ export async function addDJ(_prev: ActionResult, fd: FormData): Promise<ActionRe
     throw e;
   }
   refreshAll();
-  await logActivity(me, "djs", `added the artist ${form.value.name}`);
+  await logActivity(me, "djs", `added the ${ARTIST_KIND_LABEL[form.value.kind]} ${form.value.name}`);
   return { ok: true, message: `Added ${form.value.name}` };
 }
 
@@ -902,13 +921,32 @@ export async function saveDJ(_prev: ActionResult, fd: FormData): Promise<ActionR
   refreshAll();
   const changes: string[] = [];
   if (before.name !== form.value.name) changes.push(`renamed from ${before.name}`);
+  const kindWas = before.kind ?? "dj";
+  if (kindWas !== form.value.kind) changes.push(`${ARTIST_KIND_LABEL[kindWas]} → ${ARTIST_KIND_LABEL[form.value.kind]}`);
   const [was, now] = [before.instagramUrl ?? null, form.value.instagramUrl ?? null];
   if (was !== now) changes.push(`Instagram link ${!was ? "added" : !now ? "removed" : "changed"}`);
   if (changes.length) await logActivity(me, "djs", `edited the artist ${form.value.name}: ${changes.join(", ")}`);
   return { ok: true, message: "Saved" };
 }
 
-/** Deletes a DJ and takes them off every lineup. */
+/** Changes just what an artist does, from the artists list. */
+export async function setArtistKind(id: string, kindRaw: string): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (!me) return fail("Only admins can edit artists.");
+  const _id = toObjectId(id);
+  const kind = readKind(kindRaw);
+  if (!_id || !kind) return fail("Unknown artist.");
+  const { djs } = await collections();
+  const before = await djs.findOneAndUpdate({ _id }, { $set: { kind } }, { returnDocument: "before" });
+  if (!before) return fail("That artist was already deleted.");
+  const was = before.kind ?? "dj";
+  if (was === kind) return { ok: true };
+  refreshAll();
+  await logActivity(me, "djs", `edited the artist ${before.name}: ${ARTIST_KIND_LABEL[was]} → ${ARTIST_KIND_LABEL[kind]}`);
+  return { ok: true };
+}
+
+/** Deletes an artist and takes them off every lineup. */
 export async function deleteDJ(fd: FormData) {
   const me = await requireAdmin();
   if (!me) return;
@@ -920,4 +958,5 @@ export async function deleteDJ(fd: FormData) {
   await djs.deleteOne({ _id: id });
   refreshAll();
   if (dj) await logActivity(me, "djs", `deleted the artist ${dj.name}`);
+  redirect("/admin/artists");
 }

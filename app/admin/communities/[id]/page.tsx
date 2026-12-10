@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { signInWithGoogle } from "@/app/actions";
 import { getCommunities, getEvents } from "@/lib/data";
 import { formatDay, formatMonth, monthKey, todayISO, windowStart } from "@/lib/dates";
-import { getMe, isAdmin } from "@/lib/session";
+import { getAdmin } from "@/lib/session";
 import { CommunityEventsForm } from "../../CommunityEventsForm";
 import { CommunityForm } from "../../CommunityForm";
 
@@ -13,29 +12,21 @@ export const metadata: Metadata = { title: "Community · Outside" };
 
 export default function CommunityPage({ params }: PageProps<"/admin/communities/[id]">) {
   return (
-    <main className="page wide">
+    <>
       <Link className="back" href="/admin/communities">
-        ← All communities
+        ← Communities
       </Link>
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <Community params={params} />
       </Suspense>
-    </main>
+    </>
   );
 }
 
 async function Community({ params }: Pick<PageProps<"/admin/communities/[id]">, "params">) {
   await connection();
-  const [{ id }, me] = await Promise.all([params, getMe()]);
-  if (!me) {
-    return (
-      <form action={signInWithGoogle} className="actions">
-        <input type="hidden" name="redirectTo" value={`/admin/communities/${id}`} />
-        <button className="pill pri big">Sign in with Google</button>
-      </form>
-    );
-  }
-  if (!(await isAdmin(me))) return <p className="muted">Only admins can edit communities.</p>;
+  const [{ id }, me] = await Promise.all([params, getAdmin()]);
+  if (!me) return null;
 
   const today = todayISO();
   const [all, events] = await Promise.all([getCommunities(), getEvents(windowStart(today))]);
@@ -60,7 +51,6 @@ async function Community({ params }: Pick<PageProps<"/admin/communities/[id]">, 
           all={all}
           eventCount={count}
           hasChildren={hasChildren}
-          showPickLink={false}
         />
       </section>
       <h2 className="mhead" style={{ marginTop: 26 }}>
