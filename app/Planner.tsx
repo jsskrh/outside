@@ -28,6 +28,7 @@ import { instagramHandle, safeUrl } from "@/lib/links";
 import {
   EVENT_STATUS_LABEL,
   TYPE_LABEL,
+  actSearchNames,
   toActs,
   type Community,
   type DJ,
@@ -392,7 +393,7 @@ export default function Planner({
           e.name,
           e.venue,
           ...e.communityIds.map((id) => communityById.get(id)?.name ?? ""),
-          ...toActs(e.lineup, djById).flatMap((a) => [a.name, ...a.with.map((m) => m.name)]),
+          ...toActs(e.lineup, djById).flatMap(actSearchNames),
         ].join(" "),
       ).includes(q),
     );

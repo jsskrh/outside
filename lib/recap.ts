@@ -97,9 +97,14 @@ export async function getRecap(me: UserDoc, period: Period, today: string): Prom
   const communityNames = new Map((await communities.find().toArray()).map((c) => [c._id.toHexString(), c.name]));
   const allDJs = await djs.find().toArray();
   const djNames = new Map(allDJs.map((d) => [d._id.toHexString(), d.name]));
-  // A b2b or b3b set credits each artist in it.
+  // A b2b or b3b set credits each artist in it, and an alter ego credits the
+  // main artist.
+  const mainOf = new Map(allDJs.map((d) => [d._id.toHexString(), (d.aliasOf ?? d._id).toHexString()]));
   const credited = new Map(
-    allDJs.map((d) => [d._id.toHexString(), d.members?.length ? d.members.map((m) => m.toHexString()) : [d._id.toHexString()]]),
+    allDJs.map((d) => [
+      d._id.toHexString(),
+      (d.members?.length ? d.members : [d._id]).map((m) => mainOf.get(m.toHexString()) ?? m.toHexString()),
+    ]),
   );
 
   const went = docs.filter((e) => attended(pickOf.get(e._id.toHexString())!));

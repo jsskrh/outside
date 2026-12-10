@@ -31,8 +31,7 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
   if (!me) return null;
   const found = await getArtist(id);
   if (!found) return <p className="empty">That artist was deleted.</p>;
-  const { artist, events, members, sets } = found;
-  const setOf = (lineup: string[]) => sets.find((x) => lineup.includes(x.id));
+  const { artist, events, members, sets, main, aliases } = found;
   const today = todayISO();
   const upcoming = events.filter((e) => e.date >= today);
   const past = events.filter((e) => e.date < today).reverse();
@@ -54,6 +53,22 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
           ))}
         </p>
       )}
+      {main && (
+        <p className="esub plain">
+          Alter ego of <Link href={`/admin/artists/${main.id}`}>{main.name}</Link>
+        </p>
+      )}
+      {aliases.length > 0 && (
+        <p className="esub plain">
+          {aliases.length === 1 ? "Alter ego" : "Alter egos"}:{" "}
+          {aliases.map((x, i) => (
+            <span key={x.id}>
+              {i > 0 && ", "}
+              <Link href={`/admin/artists/${x.id}`}>{x.name}</Link>
+            </span>
+          ))}
+        </p>
+      )}
       {sets.length > 0 && (
         <p className="esub plain">
           Also plays back to back as{" "}
@@ -67,7 +82,13 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
       )}
       <div className="split">
         <section className="card">
-          <ArtistForm artist={artist} eventCount={events.length} isSet={members.length > 1} />
+          <ArtistForm
+            artist={artist}
+            memberNames={members.map((m) => m.name)}
+            mainName={main?.name ?? ""}
+            hasAlterEgos={aliases.length > 0}
+            eventCount={events.length}
+          />
         </section>
         <aside>
           <section className={`card k-${artist.kind}`}>
@@ -88,7 +109,7 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
                   <b>{e.name}</b>
                   <small>
                     {formatDay(e.date, true)} · {TYPE_LABEL[e.type]}
-                    {setOf(e.lineup) && ` · as ${setOf(e.lineup)!.name}`}
+                    {e.as.id !== artist.id && ` · as ${e.as.name}`}
                     {e.date < today && " · past"}
                   </small>
                 </Link>

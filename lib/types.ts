@@ -82,19 +82,35 @@ export type DJ = {
   kind: ArtistKind;
   members: string[];
   photo: string | null; // a square image's URL
+  aliasOf: string | null; // for an alter ego, the main artist's id
 };
 
+/** An artist as shown on a lineup: an alter ego with no Instagram of its own
+ *  uses its main artist's, and `aka` is the main artist's name. */
+export type Billed = DJ & { aka: string | null };
+
 /** A lineup act with its set's members looked up (none for a solo act). */
-export type Act = DJ & { with: DJ[] };
+export type Act = Billed & { with: Billed[] };
+
+function billed(d: DJ, byId: Map<string, DJ>): Billed {
+  const main = d.aliasOf ? byId.get(d.aliasOf) : undefined;
+  return { ...d, instagramUrl: d.instagramUrl || main?.instagramUrl || "", aka: main?.name ?? null };
+}
 
 /** Lineup ids → acts, skipping any that were deleted. */
 export function toActs(ids: string[], byId: Map<string, DJ>): Act[] {
   return ids.flatMap((id) => {
     const d = byId.get(id);
     if (!d) return [];
-    return [{ ...d, with: d.members.map((m) => byId.get(m)).filter((m): m is DJ => !!m) }];
+    const members = d.members.map((m) => byId.get(m)).filter((m): m is DJ => !!m);
+    return [{ ...billed(d, byId), with: members.map((m) => billed(m, byId)) }];
   });
 }
+
+/** Every name an act can be found by: its own, its main artist's (for an
+ *  alter ego), and its members' (and theirs). */
+export const actSearchNames = (a: Act) =>
+  [a.name, a.aka, ...a.with.flatMap((m) => [m.name, m.aka])].filter((n): n is string => !!n);
 
 /** A community someone follows, and when they started (ISO). */
 export type Follow = { id: string; since: string };

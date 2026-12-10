@@ -120,6 +120,8 @@ export type DJDoc = {
   members?: ObjectId[];
   /** Their photo: a square image in `images`. */
   photo?: { id: ObjectId; width: number; height: number } | null;
+  /** Set on an alter ego: the artist's main name (Funsyde → Sigag Lauren). */
+  aliasOf?: ObjectId;
   createdAt: Date;
 };
 

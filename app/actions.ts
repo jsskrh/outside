@@ -20,9 +20,9 @@ import {
 } from "@/lib/dates";
 import { eventLabel, logActivity } from "@/lib/activity";
 import { isInstagram, normalizeLink } from "@/lib/links";
-import { leaveSets, renameInSets, resolveAct, resolveLineup } from "@/lib/acts";
-import { parseLineup, splitAct } from "@/lib/lineup";
-import { collections, communityKey, isDuplicateKey, type EventDoc } from "@/lib/mongo";
+import { findOrAdd, leaveSets, renameInSets, resolveAct, resolveLineup, resolveMembers } from "@/lib/acts";
+import { actName, connector, parseLineup, parseMembers, splitAct } from "@/lib/lineup";
+import { collections, communityKey, isDuplicateKey, type DJDoc, type EventDoc } from "@/lib/mongo";
 import { getAdmin, getMe, isOwner, isOwnerEmail, toObjectId } from "@/lib/session";
 import {
   ARTIST_KIND_LABEL,
@@ -892,30 +892,98 @@ export async function saveDJ(_prev: ActionResult, fd: FormData): Promise<ActionR
   if (!me) return fail("Only admins can edit artists.");
   const id = toObjectId(fd.get("id"));
   if (!id) return fail("Unknown artist.");
-  const form = await readDJForm(fd);
-  if (!form.ok) return form;
+  const typed = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ");
+  if (typed.length > 60) return fail("Keep the name under 60 characters.");
+  const kind = readKind(fd.get("kind"));
+  if (!kind) return fail("Pick what they do.");
+  const insta = readLink(fd, "instagramUrl", "Instagram link");
+  if (!insta.ok) return insta;
   const { djs } = await collections();
-  if (await djs.findOne({ nameKey: form.value.nameKey, _id: { $ne: id } })) {
-    return fail(`Another artist is already called ${form.value.name}.`);
+  const before = await djs.findOne({ _id: id });
+  if (!before) return fail("That artist was already deleted.");
+
+  // Who's in it: only sent for a set, or once "Make this a set" is open.
+  // Left out, the members stay as they are; emptied, they're a solo artist.
+  const membersRaw = fd.get("members");
+  let members: DJDoc[] | null = null;
+  if (typeof membersRaw === "string") {
+    const names = parseMembers(membersRaw);
+    if (names.length === 1) return fail("A set needs two or more artists. Empty the box to make them one artist.");
+    if (names.some((n) => n.length > 60)) return fail("Artist names must be under 60 characters.");
+    if (names.length > 1) {
+      if (names.some((n) => [before.nameKey, communityKey(typed)].includes(communityKey(n)))) {
+        return fail(`${typed || before.name} can't be in their own set.`);
+      }
+      const inSet = await djs.findOne({ members: id });
+      if (inSet) return fail(`${before.name} plays in ${inSet.name}, so they can't be a set themselves.`);
+      members = await resolveMembers(djs, names, kind);
+      if (members.length < 2) return fail("A set needs two or more different artists.");
+      const ids = members.map((m) => m._id);
+      const same = await djs.findOne({ _id: { $ne: id }, members: { $all: ids, $size: ids.length } });
+      if (same) return fail(`That's already ${same.name}. Open it to give it a nickname.`);
+    } else {
+      members = [];
+    }
   }
+  const memberNames = (members ?? []).map((m) => m.name);
+  const isSet = members ? members.length > 1 : !!before.members?.length;
+  // A set without a nickname is named after who's in it.
+  const name = typed || (isSet && members ? actName(memberNames) : "");
+  if (!name) return fail(isSet ? "Give them a nickname or say who's in it." : "Give them a name.");
+  const nameKey = communityKey(name);
+  if (await djs.findOne({ nameKey, _id: { $ne: id } })) return fail(`Another artist is already called ${name}.`);
+
+  // Alter ego of: their main artist. Left out, it stays as it is; emptied,
+  // they're their own artist again.
+  const mainRaw = fd.get("aliasOf");
+  let main: DJDoc | null | undefined;
+  if (typeof mainRaw === "string") {
+    const mainName = mainRaw.trim().replace(/\s+/g, " ");
+    if (!mainName) {
+      main = null;
+    } else {
+      if (isSet) return fail("A b2b or b3b set can't be someone's alter ego.");
+      if ([nameKey, before.nameKey].includes(communityKey(mainName))) return fail(`${name} can't be their own alter ego.`);
+      if (await djs.findOne({ aliasOf: id })) {
+        return fail(`${before.name} has alter egos of their own, so it can't be someone else's.`);
+      }
+      main = await findOrAdd(djs, mainName, kind);
+      // Naming someone's alter ego means the artist behind it.
+      if (main.aliasOf) main = (await djs.findOne({ _id: main.aliasOf })) ?? main;
+      if (main._id.equals(id)) return fail(`${name} can't be their own alter ego.`);
+      if (main.members?.length) return fail(`${main.name} is a b2b or b3b set, not one artist.`);
+    }
+  }
+
   // Sets named after them ("Old b2b B") follow the new name.
-  await renameInSets(djs, id, form.value.name);
-  let before;
+  await renameInSets(djs, id, name);
+  const $set: Partial<DJDoc> = { name, nameKey, kind, instagramUrl: insta.value };
+  const $unset: Record<string, ""> = {};
+  if (members?.length) $set.members = members.map((m) => m._id);
+  else if (members) $unset.members = "";
+  if (main) $set.aliasOf = main._id;
+  else if (main === null) $unset.aliasOf = "";
   try {
-    before = await djs.findOneAndUpdate({ _id: id }, { $set: form.value }, { returnDocument: "before" });
-    if (!before) return fail("That artist was already deleted.");
+    await djs.updateOne({ _id: id }, Object.keys($unset).length ? { $set, $unset } : { $set });
   } catch (e) {
-    if (isDuplicateKey(e)) return fail(`Another artist is already called ${form.value.name}.`);
+    if (isDuplicateKey(e)) return fail(`Another artist is already called ${name}.`);
     throw e;
   }
   refreshAll();
   const changes: string[] = [];
-  if (before.name !== form.value.name) changes.push(`renamed from ${before.name}`);
+  if (before.name !== name) changes.push(`renamed from ${before.name}`);
   const kindWas = before.kind ?? "dj";
-  if (kindWas !== form.value.kind) changes.push(`${ARTIST_KIND_LABEL[kindWas]} → ${ARTIST_KIND_LABEL[form.value.kind]}`);
-  const [was, now] = [before.instagramUrl ?? null, form.value.instagramUrl ?? null];
+  if (kindWas !== kind) changes.push(`${ARTIST_KIND_LABEL[kindWas]} → ${ARTIST_KIND_LABEL[kind]}`);
+  const [was, now] = [before.instagramUrl || null, insta.value || null];
   if (was !== now) changes.push(`Instagram link ${!was ? "added" : !now ? "removed" : "changed"}`);
-  if (changes.length) await logActivity(me, "djs", `edited the artist ${form.value.name}: ${changes.join(", ")}`);
+  const wasIds = (before.members ?? []).map(String).join();
+  if (members && wasIds !== members.map((m) => String(m._id)).join()) {
+    changes.push(members.length ? `${connector(members.length)} of ${memberNames.join(", ")}` : "no longer a set");
+  }
+  if (main !== undefined && String(before.aliasOf ?? "") !== String(main?._id ?? "")) {
+    changes.push(main ? `alter ego of ${main.name}` : "no longer an alter ego");
+  }
+  if (changes.length) await logActivity(me, "djs", `edited the artist ${name}: ${changes.join(", ")}`);
   return { ok: true, message: "Saved" };
 }
 
@@ -977,6 +1045,8 @@ export async function deleteDJ(fd: FormData) {
   const { djs, events } = await collections();
   const dj = await djs.findOne({ _id: id });
   await leaveSets(djs, events, id);
+  // Their alter egos become artists of their own.
+  await djs.updateMany({ aliasOf: id }, { $unset: { aliasOf: "" } });
   await events.updateMany({ lineup: id }, { $pull: { lineup: id } });
   await djs.deleteOne({ _id: id });
   await deleteImages(dj?.photo ? [dj.photo.id] : []);

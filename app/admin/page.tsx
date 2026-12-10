@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { getCommunities, getDJs, getEvents, getGoingCounts } from "@/lib/data";
 import { formatDay, formatMonth, formatTimeRange, monthKey, todayISO } from "@/lib/dates";
 import { getAdmin } from "@/lib/session";
-import { toActs, type PlannerEvent } from "@/lib/types";
+import { actSearchNames, toActs, type PlannerEvent } from "@/lib/types";
 import { EventList, type EventRow } from "./EventList";
 
 export const metadata: Metadata = { title: "Events · Outside admin" };
@@ -71,7 +71,7 @@ async function Events({ searchParams }: Pick<PageProps<"/admin">, "searchParams"
       search: [
         e.name,
         e.venue,
-        ...toActs(e.lineup, byId).flatMap((a) => [a.name, ...a.with.map((m) => m.name)]),
+        ...toActs(e.lineup, byId).flatMap(actSearchNames),
         ...e.communityIds.map((id) => crew.get(id) ?? ""),
       ]
         .join(" \n ")

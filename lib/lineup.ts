@@ -37,6 +37,21 @@ export function parseLineup(raw: string): string[][] {
   return out;
 }
 
+/** "Jamie Black, Funsyde, Calix" (or "A b3b B b3b C") → each name once, in
+ *  order: who's in a set, as typed on an artist's page. */
+export function parseMembers(raw: string): string[] {
+  const seen = new Set<string>();
+  return raw
+    .split(/[,\n]/)
+    .flatMap(splitAct)
+    .filter((name) => {
+      const key = communityKey(name);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 /** "b2b" for two, "b3b" for three, and so on. */
 export const connector = (n: number) => `b${n}b`;
 

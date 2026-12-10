@@ -99,7 +99,9 @@ export function ArtistList({ artists, counts }: { artists: DJ[]; counts: Record<
                       ? hasNickname(a.name, members.map((m) => m.name))
                         ? actName(members.map((m) => m.name))
                         : `${connector(members.length)} set`
-                      : (handle ?? <span className="miss">No Instagram</span>)}
+                      : a.aliasOf && byId.get(a.aliasOf)
+                        ? `Alter ego of ${byId.get(a.aliasOf)!.name}`
+                        : (handle ?? <span className="miss">No Instagram</span>)}
                   </small>
                   <small>
                     {n} {n === 1 ? "event" : "events"}

@@ -63,6 +63,7 @@ export function toDJ(d: DJDoc): DJ {
     kind: d.kind ?? "dj",
     members: (d.members ?? []).map((m) => m.toHexString()),
     photo: d.photo ? flyerUrl(d.photo.id.toHexString()) : null,
+    aliasOf: d.aliasOf ? d.aliasOf.toHexString() : null,
   };
 }
 
@@ -76,8 +77,12 @@ export async function getDJs(): Promise<DJ[]> {
 export type ArtistPage = {
   artist: DJ;
   members: DJ[]; // who's in it, for a b2b or b3b set
-  sets: DJ[]; // the b2b and b3b sets they're in
-  events: PlannerEvent[]; // soonest first, including their sets' events
+  sets: DJ[]; // the b2b and b3b sets they (or their other names) are in
+  main: DJ | null; // for an alter ego, the main artist
+  aliases: DJ[]; // their alter egos
+  /** Soonest first, including their sets' and alter egos' events, each with
+   *  the act that plays it. */
+  events: (PlannerEvent & { as: DJ })[];
 };
 
 /** One artist, who's in them or what sets they're in, and every event they
@@ -88,12 +93,16 @@ export async function getArtist(id: string): Promise<ArtistPage | null> {
   const _id = new ObjectId(id);
   const doc = await djs.findOne({ _id });
   if (!doc) return null;
-  const [members, sets] = await Promise.all([
+  const [members, main, aliases] = await Promise.all([
     doc.members?.length ? djs.find({ _id: { $in: doc.members } }).toArray() : Promise.resolve([]),
-    djs.find({ members: _id }).sort({ nameKey: 1 }).toArray(),
+    doc.aliasOf ? djs.findOne({ _id: doc.aliasOf }) : Promise.resolve(null),
+    djs.find({ aliasOf: _id }).sort({ nameKey: 1 }).toArray(),
   ]);
+  const selves = [_id, ...aliases.map((a) => a._id)];
+  const sets = await djs.find({ members: { $in: selves } }).sort({ nameKey: 1 }).toArray();
+  const acts = [doc, ...aliases, ...sets];
   const docs = await events
-    .find({ lineup: { $in: [_id, ...sets.map((x) => x._id)] } })
+    .find({ lineup: { $in: acts.map((x) => x._id) } })
     .sort({ date: 1, order: 1 })
     .toArray();
   return {
@@ -101,7 +110,12 @@ export async function getArtist(id: string): Promise<ArtistPage | null> {
     // In billing order.
     members: (doc.members ?? []).flatMap((m) => members.filter((x) => x._id.equals(m)).map(toDJ)),
     sets: sets.map(toDJ),
-    events: docs.map(toEvent),
+    main: main ? toDJ(main) : null,
+    aliases: aliases.map(toDJ),
+    events: docs.map((e) => ({
+      ...toEvent(e),
+      as: toDJ(acts.find((x) => (e.lineup ?? []).some((id) => id.equals(x._id)))!),
+    })),
   };
 }
 
@@ -122,10 +136,17 @@ export async function getDJEventCounts(): Promise<Record<string, number>> {
       .toArray(),
     djs.find({ "members.0": { $exists: true } }, { projection: { members: 1 } }).toArray(),
   ]);
+  const aliases = await djs.find({ aliasOf: { $exists: true } }, { projection: { aliasOf: 1 } }).toArray();
   const counts: Record<string, number> = Object.fromEntries(rows.map((r) => [r._id.toHexString(), r.n]));
   for (const set of sets) {
     const n = counts[set._id.toHexString()] ?? 0;
     for (const m of set.members ?? []) counts[m.toHexString()] = (counts[m.toHexString()] ?? 0) + n;
+  }
+  // Alter egos' events count for the main artist too.
+  for (const a of aliases) {
+    const n = counts[a._id.toHexString()] ?? 0;
+    const main = a.aliasOf!.toHexString();
+    counts[main] = (counts[main] ?? 0) + n;
   }
   return counts;
 }

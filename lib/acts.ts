@@ -11,7 +11,7 @@ import type { ArtistKind } from "./types";
 type DJs = Collection<DJDoc>;
 
 /** Finds an artist by name (any capitalisation), adding them as `kind` if new. */
-async function findOrAdd(djs: DJs, name: string, kind: ArtistKind): Promise<DJDoc> {
+export async function findOrAdd(djs: DJs, name: string, kind: ArtistKind): Promise<DJDoc> {
   const nameKey = communityKey(name);
   const doc = await djs.findOneAndUpdate(
     { nameKey },
@@ -21,11 +21,10 @@ async function findOrAdd(djs: DJs, name: string, kind: ArtistKind): Promise<DJDo
   return doc!;
 }
 
-/** The act for one lineup slot: one name, or the names playing back to back. */
-export async function resolveAct(djs: DJs, names: string[], kind: ArtistKind): Promise<ObjectId> {
-  if (names.length === 1) return (await findOrAdd(djs, names[0], kind))._id;
-
-  // Members are solo artists: a set named inside a set stands for its members.
+/** The artists for names playing back to back, found or added as `kind`, in
+ *  order and each once. Members are solo artists: a set named among them
+ *  stands for its own members. */
+export async function resolveMembers(djs: DJs, names: string[], kind: ArtistKind): Promise<DJDoc[]> {
   const members: DJDoc[] = [];
   for (const name of names) {
     const d = await findOrAdd(djs, name, kind);
@@ -36,6 +35,13 @@ export async function resolveAct(djs: DJs, names: string[], kind: ArtistKind): P
       : [d];
     for (const m of add) if (!members.some((x) => x._id.equals(m._id))) members.push(m);
   }
+  return members;
+}
+
+/** The act for one lineup slot: one name, or the names playing back to back. */
+export async function resolveAct(djs: DJs, names: string[], kind: ArtistKind): Promise<ObjectId> {
+  if (names.length === 1) return (await findOrAdd(djs, names[0], kind))._id;
+  const members = await resolveMembers(djs, names, kind);
   if (members.length === 1) return members[0]._id;
 
   const ids = members.map((m) => m._id);
