@@ -311,7 +311,8 @@ export const SEED_EVENT_LINKS_6: SeedEventLinks[] = [
 ];
 
 /** Lineups, in order, for events that don't have one yet. */
-export type SeedLineup = { event: string; lineup: string[] };
+/** `date` limits it to one night when several share the event's name. */
+export type SeedLineup = { event: string; date?: string; lineup: string[] };
 
 export const SEED_LINEUPS_1: SeedLineup[] = [
   { event: "BLUR: Convergence", lineup: ["Kaytranada"] },
@@ -443,5 +444,91 @@ export const SEED_COMMUNITIES_16: SeedCommunity[] = [
   {
     name: "Soakers",
     events: [1, 2, 3].map((n) => ({ name: "Soak-a-thon", renameFrom: `Soak-a-thon Day ${n}` })),
+  },
+];
+
+// Blak Dave & Friends national tour: 18 Dec is in Ibadan, 25 Dec in Lagos.
+// Lineup for the 18th so far.
+export const SEED_EVENT_LINKS_10: SeedEventLinks[] = [{ name: "Blak Dave & Friends", ticketUrl: "https://www.bdaf.live/" }];
+
+export const SEED_DATED_EVENTS_2: SeedDatedEvent[] = [
+  { date: "2026-12-18", from: "Blak Dave & Friends", name: "Blak Dave & Friends", venue: "Ibadan" },
+];
+
+export const SEED_LINEUPS_4: SeedLineup[] = [
+  { event: "Blak Dave & Friends", date: "2026-12-18", lineup: ["Sunrise", "Naija House Mafia"] },
+];
+
+// Lineups from the flyers. b2b pairs stay together as one entry, as in the admin form.
+const GC_ANNIVERSARY = [
+  "Abiodun",
+  "AFTRS b2b KOD",
+  "Axara b2b Billysroom b2b Sunrise",
+  "Bigfootinyourface b2b Osagie",
+  "Blak Dave",
+  "Blackseid",
+  "Dada",
+  "DAM!",
+  "Damie",
+  "DJ Latitude",
+  "DJ Wafa",
+  "Gr8nes Voke",
+  "MSSNGR",
+  "Muri Thunder b2b Oko Madam",
+  "Nasty Mane",
+  "Syefyee",
+];
+
+export const SEED_LINEUPS_5: SeedLineup[] = [
+  {
+    event: "One Room: Chapter Two",
+    lineup: ["Blackseid", "Bigfootinyourface b2b Osagie", "Doghousetv", "Funsyde", "Earthsurfing", "Damie", "Nasty Mane"],
+  },
+  // Group Collective's 2nd anniversary (Euphoria), 3pm on the 5th to 1pm on the 6th.
+  { event: "V8 (Evening)", lineup: GC_ANNIVERSARY },
+  { event: "V8 (Morning)", lineup: GC_ANNIVERSARY },
+  {
+    event: "Rooftop House Anniversary",
+    lineup: [
+      "IMJ b2b Axara",
+      "Yosa",
+      "Yanfssss",
+      "Earthsurfing",
+      "Banz",
+      "DMLR b2b CTRLK",
+      "Jujuofthe234",
+      "The Hause",
+      "Don Paapi",
+    ],
+  },
+  // So far.
+  { event: "House Arrest", lineup: ["State Offf"] },
+  { event: "Rave on the Beach", lineup: ["Akiid"] },
+  // In set order, 7pm to 3am.
+  {
+    event: "Blac Haus",
+    lineup: [
+      "Fabiyo",
+      "King Nonso",
+      "Sunrise",
+      "Tobzy",
+      "Kikelomo b2b WeAreAllChemicals",
+      "Maze b2b Mxtreme",
+      "Azzi On The Beat",
+    ],
+  },
+];
+
+export const SEED_EVENT_LINKS_11: SeedEventLinks[] = [
+  { name: "V8 (Evening)", startTime: "15:00" },
+  { name: "V8 (Morning)", endTime: "13:00" },
+  { name: "Rooftop House Anniversary", startTime: "21:00", endTime: "06:00" },
+  { name: "Rave on the Beach", startTime: "18:00", endTime: "06:00" },
+  {
+    name: "Blac Haus",
+    startTime: "19:00",
+    endTime: "03:00",
+    venue: "Muri Okunola Park",
+    ticketUrl: "https://theblachaus.com/",
   },
 ];

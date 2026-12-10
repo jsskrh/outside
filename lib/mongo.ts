@@ -19,6 +19,7 @@ import {
   SEED_COMMUNITIES_15,
   SEED_COMMUNITIES_16,
   SEED_DATED_EVENTS_1,
+  SEED_DATED_EVENTS_2,
   BLAK_DAVE_IG,
   SEED_EVENT_LINKS_1,
   SEED_EVENT_LINKS_2,
@@ -29,10 +30,14 @@ import {
   SEED_EVENT_LINKS_7,
   SEED_EVENT_LINKS_8,
   SEED_EVENT_LINKS_9,
+  SEED_EVENT_LINKS_10,
+  SEED_EVENT_LINKS_11,
   SEED_NEW_EVENTS_1,
   SEED_LINEUPS_1,
   SEED_LINEUPS_2,
   SEED_LINEUPS_3,
+  SEED_LINEUPS_4,
+  SEED_LINEUPS_5,
   type SeedCommunity,
   type SeedDatedEvent,
   type SeedLineup,
@@ -298,6 +303,11 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:event-details-5", () => seedEventLinks(d, SEED_EVENT_LINKS_9));
   await runOnce(d, "seeded:lineups-3", () => seedLineups(d, SEED_LINEUPS_3));
   await runOnce(d, "seeded:communities-16", () => seedCommunities(d, SEED_COMMUNITIES_16));
+  await runOnce(d, "seeded:event-links-5", () => seedEventLinks(d, SEED_EVENT_LINKS_10));
+  await runOnce(d, "seeded:dated-events-2", () => seedDatedEvents(d, SEED_DATED_EVENTS_2));
+  await runOnce(d, "seeded:lineups-4", () => seedLineups(d, SEED_LINEUPS_4));
+  await runOnce(d, "seeded:lineups-5", () => seedLineups(d, SEED_LINEUPS_5));
+  await runOnce(d, "seeded:event-details-6", () => seedEventLinks(d, SEED_EVENT_LINKS_11));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -474,7 +484,7 @@ async function seedLineups(d: Db, list: SeedLineup[]) {
       if (dj) ids.push(dj._id);
     }
     await events.updateMany(
-      { name: s.event, $or: [{ lineup: { $exists: false } }, { lineup: { $size: 0 } }] },
+      { name: s.event, ...(s.date ? { date: s.date } : {}), $or: [{ lineup: { $exists: false } }, { lineup: { $size: 0 } }] },
       { $set: { lineup: ids } },
     );
   }
