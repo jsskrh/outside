@@ -509,7 +509,7 @@ export const SEED_LINEUPS_5: SeedLineup[] = [
     event: "Blac Haus",
     lineup: [
       "Fabiyo",
-      "King Nonso",
+      "KND (King Nonso Duke)",
       "Sunrise",
       "Tobzy",
       "Kikelomo b2b WeAreAllChemicals",
@@ -530,5 +530,84 @@ export const SEED_EVENT_LINKS_11: SeedEventLinks[] = [
     endTime: "03:00",
     venue: "Muri Okunola Park",
     ticketUrl: "https://theblachaus.com/",
+  },
+];
+
+// Gods of House, Element House's 11th anniversary.
+export const SEED_LINEUPS_6: SeedLineup[] = [
+  {
+    event: "Gods of House",
+    lineup: [
+      "Shimza",
+      "Sofiya Nzau",
+      "Skillz",
+      "Aniko",
+      "Pa Ngu",
+      "Sons of Ubuntu",
+      "Tobi Peter",
+      "Kevin LNDN",
+      "KND (King Nonso Duke)",
+      "Kolors",
+      "AFTRS",
+      "Ayotee",
+      "Esoterica",
+      "Moononearth",
+    ],
+  },
+];
+
+export const SEED_EVENT_LINKS_12: SeedEventLinks[] = [
+  {
+    name: "Gods of House",
+    startTime: "18:00",
+    venue: "White Stone Event Centre, Oniru",
+    ticketUrl: "https://goh.spektrum.live/",
+  },
+];
+
+/** Artists renamed after they were added. If an artist already has the new
+ *  name, the old one is merged into it. */
+export type SeedArtistRename = { from: string; to: string };
+
+// King Nonso Duke goes by KND; the first lineup that had him called him "King Nonso".
+export const SEED_ARTIST_RENAMES_1: SeedArtistRename[] = [{ from: "King Nonso", to: "KND (King Nonso Duke)" }];
+
+/** Names added to a lineup that already has acts, if they aren't on it yet.
+ *  `at: "start"` puts them first (headliners), in the order given. */
+export type SeedLineupAdd = { event: string; date?: string; names: string[]; at: "start" | "end" };
+
+// Dance Èkó Day 1 headliners, announced after the first wave.
+export const SEED_LINEUP_ADDS_1: SeedLineupAdd[] = [
+  { event: "Dance Èkó (Day 1)", date: "2026-12-19", names: ["Bun Xapa", "JNR SA"], at: "start" },
+];
+
+// Monochroma on the Mainland (28 Nov): Room 1, then Room 2, each in set order.
+export const SEED_LINEUPS_7: SeedLineup[] = [
+  {
+    event: "Monochroma on the Mainland",
+    lineup: [
+      "Thrpy Hrse",
+      "Banz",
+      "Faëm",
+      "Blak Dave",
+      "Proton b2b Partyboy",
+      "Yanfssss",
+      "KND b2b Icey",
+      "KOD",
+      "Marquay",
+      "Syefyee b2b Shoklate",
+      "Soundsoface",
+      "Finding Alli",
+    ],
+  },
+];
+
+export const SEED_EVENT_LINKS_13: SeedEventLinks[] = [
+  {
+    name: "Monochroma on the Mainland",
+    startTime: "21:00",
+    endTime: "06:00",
+    venue: "Euphoria 360 Hub, Ikeja",
+    ticketUrl: "https://www.monochroma.live/",
   },
 ];

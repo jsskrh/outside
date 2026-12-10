@@ -32,15 +32,23 @@ import {
   SEED_EVENT_LINKS_9,
   SEED_EVENT_LINKS_10,
   SEED_EVENT_LINKS_11,
+  SEED_EVENT_LINKS_12,
   SEED_NEW_EVENTS_1,
   SEED_LINEUPS_1,
   SEED_LINEUPS_2,
   SEED_LINEUPS_3,
   SEED_LINEUPS_4,
   SEED_LINEUPS_5,
+  SEED_LINEUPS_6,
+  SEED_ARTIST_RENAMES_1,
+  SEED_LINEUP_ADDS_1,
+  SEED_LINEUPS_7,
+  SEED_EVENT_LINKS_13,
+  type SeedArtistRename,
   type SeedCommunity,
   type SeedDatedEvent,
   type SeedLineup,
+  type SeedLineupAdd,
   type SeedNewEvent,
   type SeedEventLinks,
 } from "./seed-communities";
@@ -310,6 +318,12 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:lineups-4", () => seedLineups(d, SEED_LINEUPS_4));
   await runOnce(d, "seeded:lineups-5", () => seedLineups(d, SEED_LINEUPS_5));
   await runOnce(d, "seeded:event-details-6", () => seedEventLinks(d, SEED_EVENT_LINKS_11));
+  await runOnce(d, "renamed:artists-1", () => renameArtists(d, SEED_ARTIST_RENAMES_1));
+  await runOnce(d, "seeded:lineups-6", () => seedLineups(d, SEED_LINEUPS_6));
+  await runOnce(d, "seeded:event-details-7", () => seedEventLinks(d, SEED_EVENT_LINKS_12));
+  await runOnce(d, "seeded:lineup-adds-1", () => addToLineups(d, SEED_LINEUP_ADDS_1));
+  await runOnce(d, "seeded:lineups-7", () => seedLineups(d, SEED_LINEUPS_7));
+  await runOnce(d, "seeded:event-details-8", () => seedEventLinks(d, SEED_EVENT_LINKS_13));
   await runOnce(d, "migrated:artist-kinds", () => setArtistKinds(d));
 }
 
@@ -510,6 +524,66 @@ async function blakDaveRunsHisNights(d: Db) {
   await djs.updateOne({ nameKey, instagramUrl: "" }, { $set: { instagramUrl: BLAK_DAVE_IG } });
   const dj = await djs.findOne({ nameKey });
   if (dj) await events.updateMany({ name: "Blak Dave & Friends" }, { $pull: { lineup: dj._id } });
+}
+
+/** Finds each artist by name (any capitalisation), adding new ones, in order. */
+async function artistIds(d: Db, names: string[]) {
+  const djs = d.collection<DJDoc>("djs");
+  const ids: ObjectId[] = [];
+  for (const name of names) {
+    const nameKey = communityKey(name);
+    await djs.updateOne(
+      { nameKey },
+      { $setOnInsert: { name, nameKey, instagramUrl: "", createdAt: new Date() } },
+      { upsert: true },
+    );
+    const dj = await djs.findOne({ nameKey });
+    if (dj) ids.push(dj._id);
+  }
+  return ids;
+}
+
+/** Adds names to lineups that already have acts, skipping anyone already on them. */
+async function addToLineups(d: Db, list: SeedLineupAdd[]) {
+  const events = d.collection<EventDoc>("events");
+  for (const s of list) {
+    const ids = await artistIds(d, s.names);
+    for (const e of await events.find({ name: s.event, ...(s.date ? { date: s.date } : {}) }).toArray()) {
+      const have = new Set((e.lineup ?? []).map((id) => id.toHexString()));
+      const add = ids.filter((id) => !have.has(id.toHexString()));
+      if (!add.length) continue;
+      await events.updateOne(
+        { _id: e._id },
+        { $push: { lineup: s.at === "start" ? { $each: add, $position: 0 } : { $each: add } } },
+      );
+    }
+  }
+}
+
+/** Renames artists, merging into an artist that already has the new name. */
+async function renameArtists(d: Db, list: SeedArtistRename[]) {
+  const djs = d.collection<DJDoc>("djs");
+  const events = d.collection<EventDoc>("events");
+  for (const r of list) {
+    const old = await djs.findOne({ nameKey: communityKey(r.from) });
+    if (!old) continue;
+    const target = await djs.findOne({ nameKey: communityKey(r.to) });
+    if (!target) {
+      await djs.updateOne({ _id: old._id }, { $set: { name: r.to, nameKey: communityKey(r.to) } });
+      continue;
+    }
+    // Point lineups at the existing artist in the old one's place, without listing them twice.
+    await events.updateMany({ lineup: { $all: [old._id, target._id] } }, { $pull: { lineup: target._id } });
+    await events.updateMany(
+      { lineup: old._id },
+      { $set: { "lineup.$[x]": target._id } },
+      { arrayFilters: [{ x: old._id }] },
+    );
+    if (old.instagramUrl && !target.instagramUrl) {
+      await djs.updateOne({ _id: target._id }, { $set: { instagramUrl: old.instagramUrl } });
+    }
+    await djs.deleteOne({ _id: old._id });
+  }
 }
 
 /** Adds events that no community in the app runs, with their details and lineup. */
