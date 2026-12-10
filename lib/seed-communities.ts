@@ -364,3 +364,60 @@ export const SEED_NEW_EVENTS_1: SeedNewEvent[] = [
     lineup: ["Punchline Amund", "Cobhams Asuquo", "Kenny Blaq", "Omobaba No. 1"],
   },
 ];
+
+/** An event on one date, renamed (if it still has its old name) and given
+ *  details where they're empty. For repeats that share a name but differ by day. */
+export type SeedDatedEvent = SeedEventLinks & { date: string; from: string };
+
+// Soak-a-thon is three Mondays, each at a different venue with its own tickets.
+export const SEED_DATED_EVENTS_1: SeedDatedEvent[] = [
+  {
+    date: "2026-12-14",
+    from: "Soak-a-thon",
+    name: "Soak-a-thon Day 1",
+    ticketUrl: "https://soakers.cc/soaka-thon-day-1",
+    startTime: "20:00",
+    venue: "Ikeja City Mall",
+  },
+  {
+    date: "2026-12-21",
+    from: "Soak-a-thon",
+    name: "Soak-a-thon Day 2",
+    ticketUrl: "https://soakers.cc/soaka-thon-day-2",
+    startTime: "20:00",
+    venue: "Queens Park Event Centre, Oniru",
+  },
+  {
+    date: "2026-12-28",
+    from: "Soak-a-thon",
+    name: "Soak-a-thon Day 3",
+    ticketUrl: "https://soakers.cc/soaka-thon-day-3",
+    startTime: "20:00",
+    venue: "Glitz Event Centre, Lekki",
+  },
+];
+
+export const SEED_COMMUNITIES_15: SeedCommunity[] = [
+  {
+    name: "Soakers",
+    events: [{ name: "Soak-a-thon Day 1" }, { name: "Soak-a-thon Day 2" }, { name: "Soak-a-thon Day 3" }],
+  },
+  {
+    name: "Sweat It Out",
+    instagramUrl: "https://www.instagram.com/sweatitoutlagos/",
+    // Their 50th: SIO XXXXX.
+    events: [{ name: "Sweat It Out XXXXX", renameFrom: "Sweat-it-out" }],
+  },
+];
+
+export const SEED_EVENT_LINKS_8: SeedEventLinks[] = [
+  { name: "Sweat It Out XXXXX", startTime: "22:30", venue: "Nexthought Creative Hub, Elegushi Beach, Lekki" },
+];
+
+export const SEED_LINEUPS_2: SeedLineup[] = [
+  {
+    event: "Sweat It Out XXXXX",
+    // Room 1, then Room 2.
+    lineup: ["Sons of Ubuntu", "Jarlight", "Ayòfáwo", "DJ Tomce / Dr Love", "Captain Starbird", "IDKTITO"],
+  },
+];

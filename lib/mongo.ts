@@ -16,6 +16,8 @@ import {
   SEED_COMMUNITIES_12,
   SEED_COMMUNITIES_13,
   SEED_COMMUNITIES_14,
+  SEED_COMMUNITIES_15,
+  SEED_DATED_EVENTS_1,
   BLAK_DAVE_IG,
   SEED_EVENT_LINKS_1,
   SEED_EVENT_LINKS_2,
@@ -24,9 +26,12 @@ import {
   SEED_EVENT_LINKS_5,
   SEED_EVENT_LINKS_6,
   SEED_EVENT_LINKS_7,
+  SEED_EVENT_LINKS_8,
   SEED_NEW_EVENTS_1,
   SEED_LINEUPS_1,
+  SEED_LINEUPS_2,
   type SeedCommunity,
+  type SeedDatedEvent,
   type SeedLineup,
   type SeedNewEvent,
   type SeedEventLinks,
@@ -283,6 +288,10 @@ async function setup(d: Db) {
   await runOnce(d, "fixed:blak-dave-lineup", () => blakDaveRunsHisNights(d));
   await runOnce(d, "seeded:event-links-4", () => seedEventLinks(d, SEED_EVENT_LINKS_7));
   await runOnce(d, "seeded:new-events-1", () => seedNewEvents(d, SEED_NEW_EVENTS_1));
+  await runOnce(d, "seeded:dated-events-1", () => seedDatedEvents(d, SEED_DATED_EVENTS_1));
+  await runOnce(d, "seeded:communities-15", () => seedCommunities(d, SEED_COMMUNITIES_15));
+  await runOnce(d, "seeded:event-details-4", () => seedEventLinks(d, SEED_EVENT_LINKS_8));
+  await runOnce(d, "seeded:lineups-2", () => seedLineups(d, SEED_LINEUPS_2));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -417,13 +426,13 @@ async function mergeCommunity(d: Db, fromName: string, intoName: string) {
 
 /** Fills in an event's links, times and venue (every event with that name),
  *  but only where they're still empty. */
-async function fillEventLinks(d: Db, ev: SeedEventLinks) {
+async function fillEventLinks(d: Db, ev: SeedEventLinks, date?: string) {
   const events = d.collection<EventDoc>("events");
   for (const field of ["ticketUrl", "instagramUrl", "startTime", "endTime", "venue"] as const) {
     const value = ev[field];
     if (!value) continue;
     await events.updateMany(
-      { name: ev.name, $or: [{ [field]: { $exists: false } }, { [field]: "" }] },
+      { name: ev.name, ...(date ? { date } : {}), $or: [{ [field]: { $exists: false } }, { [field]: "" }] },
       { $set: { [field]: value } },
     );
   }
@@ -431,6 +440,15 @@ async function fillEventLinks(d: Db, ev: SeedEventLinks) {
 
 async function seedEventLinks(d: Db, list: SeedEventLinks[]) {
   for (const ev of list) await fillEventLinks(d, ev);
+}
+
+/** Renames one date's event (if it still has its old name) and fills in its details. */
+async function seedDatedEvents(d: Db, list: SeedDatedEvent[]) {
+  const events = d.collection<EventDoc>("events");
+  for (const ev of list) {
+    await events.updateMany({ name: ev.from, date: ev.date }, { $set: { name: ev.name } });
+    await fillEventLinks(d, ev, ev.date);
+  }
 }
 
 /** Sets lineups on events that don't have one yet, adding any new DJs. */
