@@ -48,6 +48,7 @@ import {
   SEED_LINEUPS_7,
   SEED_EVENT_LINKS_13,
   SEED_ARTIST_LINKS_1,
+  SEED_ARTIST_LINKS_2,
   type SeedArtistLink,
   type SeedArtistRename,
   type SeedCommunity,
@@ -336,6 +337,7 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:lineups-7", () => seedLineups(d, SEED_LINEUPS_7));
   await runOnce(d, "seeded:event-details-8", () => seedEventLinks(d, SEED_EVENT_LINKS_13));
   await runOnce(d, "seeded:artist-links-1", () => seedArtistLinks(d, SEED_ARTIST_LINKS_1));
+  await runOnce(d, "seeded:artist-links-2", () => seedArtistLinks(d, SEED_ARTIST_LINKS_2));
   await runOnce(d, "migrated:artist-kinds", () => setArtistKinds(d));
   await runOnce(d, "migrated:b2b-members", () => splitBackToBacks(d.collection<DJDoc>("djs")));
   // After the b2b split, which can add a solo "KND".

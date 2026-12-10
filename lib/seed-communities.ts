@@ -664,3 +664,21 @@ export const SEED_ARTIST_RENAMES_2: SeedArtistRename[] = [
   { from: "KND (King Nonso Duke)", to: "KND" },
   { from: "Sigag", to: "Funsyde" },
 ];
+
+// Handles tagged in the flyers' captions: Rooftop House's anniversary, Sweat It
+// Out XXXXX, Rave on the Beach, and House Arrest's post.
+export const SEED_ARTIST_LINKS_2: SeedArtistLink[] = [
+  { name: "IMJ", instagramUrl: "https://www.instagram.com/imj.ish/" },
+  { name: "Axara", instagramUrl: "https://www.instagram.com/axarathedj/" },
+  { name: "Yanfssss", instagramUrl: "https://www.instagram.com/ayanfe.ol/" },
+  { name: "DMLR", instagramUrl: "https://www.instagram.com/dmlr.wav/" },
+  { name: "CTRLK", instagramUrl: "https://www.instagram.com/ctrlk.dj/" },
+  { name: "Jujuofthe234", instagramUrl: "https://www.instagram.com/jujuofthe234/" },
+  { name: "The Hause", instagramUrl: "https://www.instagram.com/thehausehold/" },
+  { name: "Don Paapi", instagramUrl: "https://www.instagram.com/officialdonpaapi/" },
+  { name: "DJ Tomce / Dr Love", instagramUrl: "https://www.instagram.com/sio_dj_tomce_dr_love/" },
+  { name: "Ayòfáwo", instagramUrl: "https://www.instagram.com/ayofawo/" },
+  { name: "Captain Starbird", instagramUrl: "https://www.instagram.com/captain.starbird/" },
+  { name: "Akiid", instagramUrl: "https://www.instagram.com/akiidmusiq_sa/" },
+  { name: "State Offf", instagramUrl: "https://www.instagram.com/stateofff___/" },
+];
