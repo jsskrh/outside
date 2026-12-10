@@ -231,6 +231,19 @@ export const SEED_COMMUNITIES_11: SeedCommunity[] = [
   },
 ];
 
+export const SEED_COMMUNITIES_12: SeedCommunity[] = [
+  {
+    name: "Love In The Boulevard",
+    events: [
+      {
+        name: "Love In The Boulevard: 2nd Anniversary",
+        ticketUrl: "https://www.loveintheboulevard.com/",
+        add: { date: "2026-12-29", type: "party" },
+      },
+    ],
+  },
+];
+
 /** Details for events, matched by name. Each batch runs once and only fills
  *  in fields that are still empty. Times are "HH:MM". */
 export type SeedEventLinks = {
@@ -266,4 +279,31 @@ export const SEED_EVENT_LINKS_4: SeedEventLinks[] = [
   { name: "Kolours Extended II", startTime: "21:00" },
   { name: "Groove Station: New Year Groove (12am to 6am)", startTime: "00:00", endTime: "06:00" },
   { name: "Groove Station: Èkó Afters (5am to 10am)", startTime: "05:00", endTime: "10:00" },
+];
+
+export const SEED_EVENT_LINKS_5: SeedEventLinks[] = [
+  {
+    name: "Love In The Boulevard: 2nd Anniversary",
+    startTime: "16:00",
+    endTime: "04:00",
+    venue: "Sol Beach, Elegushi Private Beach Gate 2",
+  },
+];
+
+export type SeedDJ = {
+  name: string;
+  instagramUrl?: string;
+  /** Events (by name) they play; they go first on the lineup. */
+  headlines?: string[];
+  /** The event had this DJ's Instagram as its own; take it off so it isn't shown twice. */
+  moveInstagramFrom?: string[];
+};
+
+export const SEED_DJS_1: SeedDJ[] = [
+  {
+    name: "Blak Dave",
+    instagramUrl: "https://www.instagram.com/blak_dave/",
+    headlines: ["Blak Dave & Friends"],
+    moveInstagramFrom: ["Blak Dave & Friends"],
+  },
 ];

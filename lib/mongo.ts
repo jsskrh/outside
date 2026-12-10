@@ -13,11 +13,15 @@ import {
   SEED_COMMUNITIES_9,
   SEED_COMMUNITIES_10,
   SEED_COMMUNITIES_11,
+  SEED_COMMUNITIES_12,
   SEED_EVENT_LINKS_1,
   SEED_EVENT_LINKS_2,
   SEED_EVENT_LINKS_3,
   SEED_EVENT_LINKS_4,
+  SEED_EVENT_LINKS_5,
+  SEED_DJS_1,
   type SeedCommunity,
+  type SeedDJ,
   type SeedEventLinks,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
@@ -263,6 +267,9 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:event-links-2", () => seedEventLinks(d, SEED_EVENT_LINKS_2));
   await runOnce(d, "seeded:event-links-3", () => seedEventLinks(d, SEED_EVENT_LINKS_3));
   await runOnce(d, "seeded:event-details-1", () => seedEventLinks(d, SEED_EVENT_LINKS_4));
+  await runOnce(d, "seeded:djs-1", () => seedDJs(d, SEED_DJS_1));
+  await runOnce(d, "seeded:communities-12", () => seedCommunities(d, SEED_COMMUNITIES_12));
+  await runOnce(d, "seeded:event-details-2", () => seedEventLinks(d, SEED_EVENT_LINKS_5));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -411,4 +418,29 @@ async function fillEventLinks(d: Db, ev: SeedEventLinks) {
 
 async function seedEventLinks(d: Db, list: SeedEventLinks[]) {
   for (const ev of list) await fillEventLinks(d, ev);
+}
+
+/** Adds DJs (keeping any already there) and puts them on their events' lineups. */
+async function seedDJs(d: Db, list: SeedDJ[]) {
+  const djs = d.collection<DJDoc>("djs");
+  const events = d.collection<EventDoc>("events");
+  for (const s of list) {
+    const nameKey = communityKey(s.name);
+    await djs.updateOne(
+      { nameKey },
+      { $setOnInsert: { name: s.name, nameKey, instagramUrl: "", createdAt: new Date() } },
+      { upsert: true },
+    );
+    if (s.instagramUrl) await djs.updateOne({ nameKey, instagramUrl: "" }, { $set: { instagramUrl: s.instagramUrl } });
+    const dj = await djs.findOne({ nameKey });
+    if (!dj) continue;
+    for (const name of s.headlines ?? []) {
+      await events.updateMany({ name, lineup: { $ne: dj._id } }, { $push: { lineup: { $each: [dj._id], $position: 0 } } });
+    }
+    if (s.instagramUrl) {
+      for (const name of s.moveInstagramFrom ?? []) {
+        await events.updateMany({ name, instagramUrl: s.instagramUrl }, { $unset: { instagramUrl: "" } });
+      }
+    }
+  }
 }
