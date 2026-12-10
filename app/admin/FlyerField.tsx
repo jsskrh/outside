@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useRef } from "react";
 import { removeFlyer, setFlyer } from "@/app/actions";
 import { shrinkImage } from "@/components/shrinkImage";
+import { useImageInput } from "@/components/useImageInput";
 import type { Flyer } from "@/lib/types";
 
 /** Add, change or remove an event's flyer (shown in the event's details and
@@ -34,8 +35,11 @@ export function FlyerField({ eventId, flyer }: { eventId: string; flyer: Flyer |
     return fd;
   };
 
+  const img = useImageInput(upload);
+  const working = pending || img.busy;
+
   return (
-    <div className="flyerfield">
+    <div className={`flyerfield drop ${img.over ? "over" : ""}`} {...img.dropProps}>
       {flyer && (
         <a href={flyer.url} target="_blank" rel="noopener noreferrer" className="thumb" title="Open full size">
           {/* eslint-disable-next-line @next/next/no-img-element -- served from our own /img route */}
@@ -53,9 +57,14 @@ export function FlyerField({ eventId, flyer }: { eventId: string; flyer: Flyer |
           if (file) upload(file);
         }}
       />
-      <button type="button" className="pill" disabled={pending} onClick={() => input.current?.click()}>
-        {pending ? "Uploading…" : flyer ? "Change flyer" : "Add flyer"}
+      <button type="button" className="pill" disabled={working} onClick={() => input.current?.click()}>
+        {working ? "Uploading…" : flyer ? "Change flyer" : "Add flyer"}
       </button>
+      {img.canPaste && (
+        <button type="button" className="pill" disabled={working} onClick={img.paste}>
+          Paste
+        </button>
+      )}
       {flyer && (
         <form action={removeFlyer}>
           <input type="hidden" name="id" value={eventId} />
@@ -69,7 +78,12 @@ export function FlyerField({ eventId, flyer }: { eventId: string; flyer: Flyer |
           </button>
         </form>
       )}
-      {state && (state.ok ? <span className="ok">{state.message}</span> : <span className="err">{state.error}</span>)}
+      {img.error ? (
+        <span className="err">{img.error}</span>
+      ) : (
+        state && (state.ok ? <span className="ok">{state.message}</span> : <span className="err">{state.error}</span>)
+      )}
+      <small className="hint">{img.over ? "Drop to use this flyer" : "Or drop a flyer here, or copy one and paste it."}</small>
     </div>
   );
 }

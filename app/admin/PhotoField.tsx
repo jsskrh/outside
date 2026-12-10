@@ -3,9 +3,11 @@
 import { startTransition, useActionState, useRef } from "react";
 import { removeArtistPhoto, setArtistPhoto } from "@/app/actions";
 import { shrinkImage } from "@/components/shrinkImage";
+import { useImageInput } from "@/components/useImageInput";
 
-/** Add, change or remove an artist's photo. Photos are cropped square in the
- *  browser, so the artists grid lines up. */
+/** Add, change or remove an artist's photo: pick a file, drop one (or an
+ *  image from another tab) on the photo, or paste one. Photos are cropped
+ *  square in the browser, so the artists grid lines up. */
 export function PhotoField({ artistId, name, photo }: { artistId: string; name: string; photo: string | null }) {
   const [state, action, pending] = useActionState(setArtistPhoto, null);
   const input = useRef<HTMLInputElement>(null);
@@ -23,16 +25,24 @@ export function PhotoField({ artistId, name, photo }: { artistId: string; name: 
     }
     startTransition(() => action(fd));
   }
+  const img = useImageInput(upload);
+  const working = pending || img.busy;
 
   return (
     <div className="photofield">
-      <div className="aphoto big">
+      <div
+        className={`aphoto big drop ${img.over ? "over" : ""}`}
+        {...img.dropProps}
+        onClick={() => input.current?.click()}
+        title="Drop a photo here, paste one, or click to choose"
+      >
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- served from our own /img route
           <img src={photo} alt={name} />
         ) : (
           <span className="initials">{initials(name)}</span>
         )}
+        {img.over && <span className="droptag">Drop to use this photo</span>}
       </div>
       <input
         ref={input}
@@ -46,9 +56,14 @@ export function PhotoField({ artistId, name, photo }: { artistId: string; name: 
         }}
       />
       <div className="btns">
-        <button type="button" className="pill" disabled={pending} onClick={() => input.current?.click()}>
-          {pending ? "Uploading…" : photo ? "Change photo" : "Add photo"}
+        <button type="button" className="pill" disabled={working} onClick={() => input.current?.click()}>
+          {working ? "Uploading…" : photo ? "Change photo" : "Add photo"}
         </button>
+        {img.canPaste && (
+          <button type="button" className="pill" disabled={working} onClick={img.paste}>
+            Paste
+          </button>
+        )}
         {photo && (
           <form action={removeArtistPhoto}>
             <input type="hidden" name="id" value={artistId} />
@@ -63,7 +78,15 @@ export function PhotoField({ artistId, name, photo }: { artistId: string; name: 
           </form>
         )}
       </div>
-      {state && (state.ok ? <span className="ok">{state.message}</span> : <span className="err">{state.error}</span>)}
+      {img.error ? (
+        <span className="err">{img.error}</span>
+      ) : (
+        state && (state.ok ? <span className="ok">{state.message}</span> : <span className="err">{state.error}</span>)
+      )}
+      <small className="hint">
+        Drop a photo on the square, or copy one and paste it here. On Instagram: right-click their picture → Copy
+        Image.
+      </small>
     </div>
   );
 }

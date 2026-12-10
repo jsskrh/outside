@@ -769,6 +769,38 @@ export async function dismissSuggestion(fd: FormData) {
 const MAX_FLYER_BYTES = 950_000;
 const FLYER_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+// Instagram's and Facebook's image servers. Only these, so this can't be
+// used to make the server fetch anything else.
+const IMAGE_HOSTS = ["cdninstagram.com", "fbcdn.net"];
+const MAX_FETCHED_BYTES = 5_000_000;
+
+/** Fetches an image dragged or pasted in from Instagram (the browser only
+ *  gets its address, and can't load it itself), so it can be cropped and
+ *  uploaded like any other photo. */
+export async function fetchImageForUpload(
+  raw: string,
+): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
+  if (!(await requireAdmin())) return fail("Only admins can add photos.");
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return fail("That isn't an image.");
+  }
+  const host = url.hostname.toLowerCase();
+  if (url.protocol !== "https:" || !IMAGE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`))) {
+    return fail("Only images from Instagram can be dragged in. Save it and drop the file instead.");
+  }
+  const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!res?.ok) return fail("Couldn't load that image. Save it and drop the file instead.");
+  const type = res.headers.get("content-type")?.split(";")[0].trim() ?? "";
+  if (!FLYER_TYPES.includes(type)) return fail("That isn't a JPEG, PNG or WebP image.");
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_FETCHED_BYTES) return fail("That image is too big.");
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length > MAX_FETCHED_BYTES) return fail("That image is too big.");
+  return { ok: true, dataUrl: `data:${type};base64,${bytes.toString("base64")}` };
+}
+
 /** Checks an uploaded image (shrunk in the browser) and stores it. */
 async function storeImage(fd: FormData, field: string, by: ObjectId) {
   const file = fd.get(field);

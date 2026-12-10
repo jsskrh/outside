@@ -647,6 +647,14 @@ select.kind option { color: #111; background: #fff; }
 .photofield { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .photofield form { display: contents; }
 .aphoto.big { max-width: 240px; }
+.drop { position: relative; transition: outline-color .15s; outline: 2px dashed transparent; outline-offset: 3px; }
+.drop.over { outline-color: var(--tix); }
+.aphoto.drop { cursor: pointer; }
+.droptag {
+  position: absolute; inset: auto 8px 8px; padding: 6px 8px; border-radius: 8px; text-align: center;
+  background: rgba(12, 12, 16, .85); color: var(--tix); font: 700 12px var(--sans);
+}
+.photofield .hint, .flyerfield .hint { font-size: 12px; color: var(--mute); line-height: 1.45; flex-basis: 100%; }
 .aphoto.big .initials { font-size: 44px; }
 .esub a { color: var(--txt); text-underline-offset: 3px; }
 .field .hint { font-size: 12px; color: var(--mute); line-height: 1.45; }
