@@ -77,6 +77,10 @@ Every push to the main branch redeploys automatically.
 - **Tagging events from a community:** on **Communities**, tap **Pick events** on a community to tick every event it runs in one list, then save.
 - **Communities:** the crews, brands and collectives behind events. Manage them under **Edit events → Communities**. Each has a name and an Instagram link, and can be part of one bigger community, like a crew under the collective that runs it. An event can be run by several communities. Deleting a community keeps its events.
 - **Flyers:** in Edit events, every event has **Add flyer**. The image is shrunk to phone size in the browser (max 1080×1600, under 1 MB), stored in MongoDB's `images` collection, and served from `/img/<id>.jpg` with year-long caching. It shows at the top of the ⓘ details, on the event's page, and as the link preview.
+- **DJs and lineups:** each event has a **Lineup** box in Edit events: paste DJ names separated by commas or new lines (b2b pairs can stay on one line). New names become DJs automatically; **Edit events → DJs** is where you add their Instagram, fix names or delete them. Lineups show in the ⓘ details and on event pages, and search finds DJs.
+- **Did you go?:** after an event someone picked, a prompt above the calendar (for two weeks) and the ⓘ details ask whether they went. Ticketed events count as went unless they say otherwise.
+- **Recap:** `/recap` (footer link, plus a banner early each month) shows a month or a whole year: nights out, first night out, top communities, most-seen DJ and DJ sets caught, busiest week or month, and the friends you went with most. **Share as image** makes a story-sized picture. Recaps are private.
+- **Activity:** **Edit events → Activity** lists every admin change with who made it, kept for six months. Changes to people (admins, members, blocks) are only shown to owners.
 - **Following communities:** anyone signed in can **Follow** a community from an event's ⓘ. The community menu then has **Following**, and upcoming events those communities add afterwards get a **New** label for two weeks (with a note above the calendar). Followed communities are listed, with Unfollow, on the Friends page.
 - **This weekend and search:** the filter bar has a 🔍 button that searches event names, venues and communities (accents ignored, so "eko" finds "Èkó"), and a **This weekend** chip (the coming Friday to Sunday, or the current one at the weekend).
 - **Sharing one event:** the ⓘ details have **Share** (the phone's share sheet, or copy the link). Each event has its own page at `/e/<id>` with a WhatsApp/iMessage preview (flyer, name, date, time, venue, who runs it), who of your friends is going, and **Open in my calendar**, which opens the calendar on that event.
@@ -127,6 +131,8 @@ MongoDB collections in `outside`:
 | `suggestions` | Events members suggested, and what happened to them |
 | `blocks` | Google accounts that can't sign in |
 | `images` | Event flyers |
+| `djs` | DJs (name, Instagram) used in event lineups |
+| `activity` | Admin change log, deleted after six months |
 | `picks` | Who picked which event, and whether it's "want" or "ticket" |
 | `shares` | Who can see whose calendar: `ownerId` lets `viewerId` see it |
 | `meta` | Markers that stop the starting data being loaded twice |

@@ -29,7 +29,8 @@ export async function generateMetadata({ params }: PageProps<"/e/[id]">): Promis
   if (!e) return { title: "Event not found · Outside" };
   const status = e.status === "cancelled" ? "Cancelled. " : e.status === "postponed" ? "Postponed. " : "";
   const by = e.communities.length ? ` · ${TYPE_LABEL[e.type]} by ${e.communities.map((c) => c.name).join(" × ")}` : "";
-  const description = `${status}${when(e)}${by}. See who's going on Outside.`;
+  const lineup = e.djs.length ? ` · ${e.djs.slice(0, 4).map((d) => d.name).join(", ")}${e.djs.length > 4 ? " and more" : ""}` : "";
+  const description = `${status}${when(e)}${by}${lineup}. See who's going on Outside.`;
   const image = e.flyer
     ? { url: e.flyer.url, width: e.flyer.width, height: e.flyer.height, alt: `Flyer for ${e.name}` }
     : { url: "/opengraph-image.jpg", width: 1200, height: 630, alt: "Outside" };
@@ -110,6 +111,29 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
         </div>
       )}
 
+      {e.djs.length > 0 && (
+        <section className="dsec">
+          <h5>Lineup</h5>
+          <p className="lineup">
+            {e.djs.map((d, i) => {
+              const ig = safeUrl(d.instagramUrl);
+              return (
+                <span key={d.id}>
+                  {i > 0 && <span className="sep"> · </span>}
+                  {ig ? (
+                    <a href={ig} {...ext}>
+                      {d.name}
+                    </a>
+                  ) : (
+                    d.name
+                  )}
+                </span>
+              );
+            })}
+          </p>
+        </section>
+      )}
+
       {e.communities.length > 0 && (
         <section className="dsec">
           <h5>Run by</h5>
@@ -133,7 +157,7 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
 
       {friends.length > 0 && (
         <section className="dsec">
-          <h5>Friends going</h5>
+          <h5>{e.date < todayISO() ? "Friends who were going" : "Friends going"}</h5>
           <ul className="dlist">
             {friends.map((f) => (
               <li key={f.id}>

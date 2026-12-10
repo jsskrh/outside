@@ -10,6 +10,7 @@ import {
   EVENT_TYPES,
   TYPE_LABEL,
   type Community,
+  type DJ,
   type PlannerEvent,
 } from "@/lib/types";
 
@@ -17,10 +18,12 @@ export function EventForm({
   event,
   going = 0,
   communities,
+  djs,
 }: {
   event?: PlannerEvent;
   going?: number;
   communities: Community[];
+  djs: DJ[];
 }) {
   const [state, action, pending] = useActionState(event ? saveEvent : addEvent, null);
   const [repeat, setRepeat] = useState("");
@@ -31,6 +34,8 @@ export function EventForm({
     if (state?.ok && !event) formRef.current?.reset();
   }, [state, event]);
   const byId = new Map(communities.map((c) => [c.id, c]));
+  const djName = new Map(djs.map((d) => [d.id, d.name]));
+  const lineup = (event?.lineup ?? []).map((id) => djName.get(id)).filter(Boolean).join(", ");
 
   return (
     <>
@@ -108,6 +113,14 @@ export function EventForm({
             </select>
           </label>
         )}
+        <textarea
+          className="f-lineup"
+          name="lineup"
+          rows={1}
+          defaultValue={lineup}
+          placeholder="Lineup: DJ names, separated by commas or new lines"
+          aria-label="Lineup"
+        />
         {!event && (
           <div className="f-repeat">
             <select name="repeat" value={repeat} onChange={(e) => setRepeat(e.target.value)} aria-label="Repeats">

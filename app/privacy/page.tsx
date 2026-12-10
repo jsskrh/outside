@@ -34,7 +34,8 @@ export default function PrivacyPage() {
           such as your email, contacts, files or calendar.
         </li>
         <li>
-          <b>What you do in Outside:</b> the events you mark as &ldquo;want to go&rdquo; or &ldquo;got ticket&rdquo;,
+          <b>What you do in Outside:</b> the events you mark as &ldquo;want to go&rdquo; or &ldquo;got ticket&rdquo;
+          (and afterwards, whether you went),
           your share link if you make one, who can see your calendar, whose calendars you can see, the communities you
           follow, any events you suggest (with your note), and when you joined and were last active.
         </li>
@@ -67,8 +68,13 @@ export default function PrivacyPage() {
           show them, and keeps a copy under that service&rsquo;s own privacy policy.
         </li>
         <li>
+          <b>Your recap</b> (your nights out, communities, DJs and the friends you went with) is only shown to you.
+          It&rsquo;s only shared if you share its image yourself.
+        </li>
+        <li>
           <b>Admins</b>, the people who help edit events, see how many people marked each event, not who. They also
-          see the events you suggest, with your name.
+          see the events you suggest, with your name. Changes admins make are logged with the admin&rsquo;s name for
+          six months, so admins can see who changed what.
         </li>
         <li>
           <b>Owners</b>, the people who run Outside, can see the list of members: names, emails, when each person

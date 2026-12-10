@@ -19,7 +19,7 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
   const today = todayISO();
   const admin = await isAdmin(me);
   const waiting = admin ? await countPendingSuggestions() : 0;
-  const { events, communities, myPicks, friends } = await getPlanner(me, windowStart(today));
+  const { events, communities, djs, myPicks, myWent, friends } = await getPlanner(me, windowStart(today));
   const view = typeof sp.view === "string" ? sp.view : null;
   const toast = sp.deleted === "1" ? "Your account was deleted." : null;
   // ?e=<id> opens that event's details (links from event pages land here).
@@ -28,6 +28,7 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
     <Planner
       events={events}
       communities={communities}
+      djs={djs}
       me={
         me
           ? {
@@ -39,6 +40,7 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
           : null
       }
       initialPicks={myPicks}
+      initialWent={myWent}
       friends={friends}
       today={today}
       initialViewing={view}

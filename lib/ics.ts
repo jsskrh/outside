@@ -14,6 +14,7 @@ export type FeedItem = {
   ticketUrl: string;
   instagramUrl: string;
   communities: string[];
+  lineup: string[];
   eventStatus: EventStatus;
   pick: Status;
 };
@@ -101,6 +102,7 @@ function eventLines(item: FeedItem, siteUrl: string, now: Date): string[] {
     item.pick === "ticket" ? "You've got a ticket." : "You want to go.",
     item.eventStatus === "postponed" ? "Postponed: new date to be announced." : "",
     item.communities.length ? `Run by ${item.communities.join(" × ")}` : "",
+    item.lineup.length ? `Lineup: ${item.lineup.join(", ")}` : "",
     item.ticketUrl ? `Tickets: ${item.ticketUrl}` : "",
     item.instagramUrl ? `Instagram: ${item.instagramUrl}` : "",
     `Your plans: ${siteUrl}`,

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { setFollow, setPick, signInWithGoogle, signOutAction } from "@/app/actions";
+import { setFollow, setPick, setWent, signInWithGoogle, signOutAction } from "@/app/actions";
 import { Avatar, firstName } from "@/components/Avatar";
 import { ShareEvent } from "@/components/ShareEvent";
 import { SignInNote } from "@/components/SignInNote";
@@ -28,6 +28,7 @@ import {
   EVENT_STATUS_LABEL,
   TYPE_LABEL,
   type Community,
+  type DJ,
   type Follow,
   type Friend,
   type Person,
@@ -86,8 +87,10 @@ const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 export default function Planner({
   events,
   communities,
+  djs,
   me,
   initialPicks,
+  initialWent,
   friends,
   today,
   initialViewing,
@@ -96,8 +99,10 @@ export default function Planner({
 }: {
   events: PlannerEvent[];
   communities: Community[];
+  djs: DJ[];
   me: Me | null;
   initialPicks: Picks;
+  initialWent: Record<string, boolean>;
   friends: Friend[];
   today: string;
   initialViewing: string | null;
@@ -106,6 +111,7 @@ export default function Planner({
 }) {
   const router = useRouter();
   const [picks, setPicks] = useState<Picks>(initialPicks);
+  const [went, setWentState] = useState<Record<string, boolean>>(initialWent);
   const [filter, setFilter] = useState<Filter>("all");
   const [communityFilter, setCommunityFilter] = useState<string | null>(null); // a community id, or "following"
   const [weekendOnly, setWeekendOnly] = useState(false);
@@ -152,6 +158,8 @@ export default function Planner({
   }, [askSignIn, detailsId, searchOpen]);
 
   const communityById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities]);
+  const djById = useMemo(() => new Map(djs.map((d) => [d.id, d])), [djs]);
+  const lineupOf = (e: PlannerEvent) => e.lineup.map((id) => djById.get(id)).filter((d): d is DJ => !!d);
   const details = (detailsId && events.find((e) => e.id === detailsId)) || null;
 
   // Drop ?e=<id> from the address bar once its details are open, so a reload
@@ -264,6 +272,22 @@ export default function Planner({
     return out;
   }, [events, follows, today]);
 
+  // Recent nights you picked but haven't said whether you went to (last two
+  // weeks, newest first, three at a time).
+  const toAsk = useMemo(() => {
+    if (!me) return [];
+    const from = toISODate(addDays(parseISODate(today), -14));
+    return events
+      .filter((e) => picks[e.id] && went[e.id] === undefined && e.date < today && e.date >= from && e.status !== "cancelled")
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 3);
+  }, [me, events, picks, went, today]);
+
+  // Early in a month, point to last month's recap if there's anything in it.
+  const prevMonth = addMonths(thisMonth, -1);
+  const showRecap =
+    !!me && Number(today.slice(8, 10)) <= 10 && events.some((e) => monthKey(e.date) === prevMonth && picks[e.id]);
+
   // This weekend: Friday to Sunday, the coming one from Monday to Thursday.
   const weekend = useMemo(() => {
     const t = parseISODate(today);
@@ -361,12 +385,40 @@ export default function Planner({
     const q = fold(query.trim());
     if (!searchOpen || q.length < 2) return [];
     const hits = events.filter((e) =>
-      fold([e.name, e.venue, ...e.communityIds.map((id) => communityById.get(id)?.name ?? "")].join(" ")).includes(q),
+      fold(
+        [
+          e.name,
+          e.venue,
+          ...e.communityIds.map((id) => communityById.get(id)?.name ?? ""),
+          ...e.lineup.map((id) => djById.get(id)?.name ?? ""),
+        ].join(" "),
+      ).includes(q),
     );
     const soon = hits.filter((e) => e.date >= today);
     const past = hits.filter((e) => e.date < today).reverse();
     return [...soon, ...past].slice(0, 40);
-  }, [query, searchOpen, events, communityById, today]);
+  }, [query, searchOpen, events, communityById, djById, today]);
+
+  /** After an event: did you go? */
+  function answerWent(e: PlannerEvent, value: boolean) {
+    const before = went;
+    const hadPick = !!picks[e.id];
+    setWentState({ ...went, [e.id]: value });
+    if (value && !hadPick) writeLocal(e.id, "want");
+    setWent(e.id, value)
+      .then((r) => {
+        if (!r?.ok) {
+          setWentState(before);
+          if (value && !hadPick) writeLocal(e.id, null);
+          flash(r && !r.ok ? r.error : "Couldn't save. Try again.");
+        }
+      })
+      .catch(() => {
+        setWentState(before);
+        if (value && !hadPick) writeLocal(e.id, null);
+        flash("Couldn't save. Check your connection and try again.");
+      });
+  }
 
   function toggleWeekend() {
     const on = !weekendOnly;
@@ -396,7 +448,8 @@ export default function Planner({
       by.length ||
       going.length ||
       e.startTime ||
-      e.venue
+      e.venue ||
+      e.lineup.length
     );
     return (
       <div
@@ -870,6 +923,32 @@ export default function Planner({
         </p>
       )}
 
+      {!viewing && toAsk.length > 0 && (
+        <section className="wentnote" aria-label="Did you go?">
+          <h5>Did you go?</h5>
+          {toAsk.map((e) => (
+            <div key={e.id} className="wentrow">
+              <span className="nm">
+                {e.name}
+                <small>{formatDay(e.date)}</small>
+              </span>
+              <button type="button" className="pill pri" onClick={() => answerWent(e, true)}>
+                Went
+              </button>
+              <button type="button" className="pill ghost" onClick={() => answerWent(e, false)}>
+                Didn&rsquo;t go
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {showRecap && (
+        <p className="newnote">
+          <Link href={`/recap?m=${prevMonth}`}>Your {monthName(prevMonth)} recap is ready →</Link>
+        </p>
+      )}
+
       {newIds.size > 0 && communityFilter !== "following" && (
         <p className="newnote">
           <span className="evnew">New</span> {newIds.size} {plural(newIds.size, "event", "events")} from communities
@@ -897,6 +976,7 @@ export default function Planner({
             <span aria-hidden>·</span>
           </>
         )}
+        {me && <Link href="/recap">Recap</Link>}
         {me && <Link href="/friends#sync">Calendar sync</Link>}
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
@@ -911,8 +991,8 @@ export default function Planner({
               value={query}
               onChange={(ev) => setQuery(ev.target.value)}
               onKeyDown={(ev) => ev.key === "Escape" && setSearchOpen(false)}
-              placeholder="Search events, crews, venues"
-              aria-label="Search events, crews, venues"
+              placeholder="Search events, DJs, crews, venues"
+              aria-label="Search events, DJs, crews, venues"
             />
             {query.trim().length >= 2 && !results.length && <p className="empty">Nothing found.</p>}
             {results.length > 0 && (
@@ -1008,6 +1088,29 @@ export default function Planner({
               </div>
             )}
 
+            {lineupOf(details).length > 0 && (
+              <section className="dsec">
+                <h5>Lineup</h5>
+                <p className="lineup">
+                  {lineupOf(details).map((d, i) => {
+                    const ig = safeUrl(d.instagramUrl);
+                    return (
+                      <span key={d.id}>
+                        {i > 0 && <span className="sep"> · </span>}
+                        {ig ? (
+                          <a href={ig} {...ext}>
+                            {d.name}
+                          </a>
+                        ) : (
+                          d.name
+                        )}
+                      </span>
+                    );
+                  })}
+                </p>
+              </section>
+            )}
+
             {runBy(details).length > 0 && (
               <section className="dsec">
                 <h5>Run by</h5>
@@ -1070,7 +1173,7 @@ export default function Planner({
 
             {!viewing && (friendsGoing[details.id] ?? []).length > 0 && (
               <section className="dsec">
-                <h5>Friends going</h5>
+                <h5>{details.date < today ? "Friends who were going" : "Friends going"}</h5>
                 <ul className="dlist">
                   {(friendsGoing[details.id] ?? []).map((g) => (
                     <li key={g.friend.id}>
@@ -1108,6 +1211,30 @@ export default function Planner({
                 </>
               )}
             </section>
+
+            {me && !viewing && details.date <= today && details.status !== "cancelled" && (
+              <section className="dsec">
+                <h5>Did you go?</h5>
+                <div className="seg full" role="group" aria-label="Did you go?">
+                  <button
+                    type="button"
+                    className={went[details.id] === true ? "on ticket" : ""}
+                    onClick={() => answerWent(details, true)}
+                    aria-pressed={went[details.id] === true}
+                  >
+                    Went
+                  </button>
+                  <button
+                    type="button"
+                    className={went[details.id] === false ? "on" : ""}
+                    onClick={() => answerWent(details, false)}
+                    aria-pressed={went[details.id] === false}
+                  >
+                    Didn&rsquo;t go
+                  </button>
+                </div>
+              </section>
+            )}
 
             <div className="dfoot">
               <ShareEvent

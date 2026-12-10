@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
-import { countPendingSuggestions, getCommunities, getEvents, getGoingCounts } from "@/lib/data";
+import { countPendingSuggestions, getCommunities, getDJs, getEvents, getGoingCounts } from "@/lib/data";
 import { formatDay, monthKey, monthName, todayISO } from "@/lib/dates";
 import { getMe, isAdmin, isOwner } from "@/lib/session";
 import type { PlannerEvent } from "@/lib/types";
@@ -43,10 +43,11 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
   // Upcoming events by default; ?past=1 adds everything before today too.
   const today = todayISO();
   const showPast = sp.past === "1";
-  const [events, communities, waiting] = await Promise.all([
+  const [events, communities, waiting, djs] = await Promise.all([
     getEvents(showPast ? undefined : today),
     getCommunities(),
     countPendingSuggestions(),
+    getDJs(),
   ]);
   const counts = await getGoingCounts(events.map((e) => e.id));
   const days = new Map<string, PlannerEvent[]>();
@@ -61,7 +62,7 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
       </p>
       <section className="card">
         <h2 style={{ marginBottom: 10 }}>Add an event</h2>
-        <EventForm communities={communities} />
+        <EventForm communities={communities} djs={djs} />
       </section>
       <div className="actions">
         <span className="muted" style={{ marginTop: 0 }}>
@@ -69,6 +70,9 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
         </span>
         <Link className="pill" href="/admin/communities">
           Communities ({communities.length})
+        </Link>
+        <Link className="pill" href="/admin/djs">
+          DJs ({djs.length})
         </Link>
         <Link className={`pill ${waiting ? "pri" : ""}`} href="/admin/suggestions">
           Suggestions{waiting ? ` (${waiting} waiting)` : ""}
@@ -78,6 +82,9 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
             People
           </Link>
         )}
+        <Link className="pill" href="/admin/activity">
+          Activity
+        </Link>
         <Link className="pill ghost" href={showPast ? "/admin" : "/admin?past=1"}>
           {showPast ? "Hide past events" : "Show past events too"}
         </Link>
@@ -95,7 +102,7 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
           </h3>
           {days.get(date)!.map((e) => (
             <div className="card" key={e.id}>
-              <EventForm event={e} going={counts[e.id] ?? 0} communities={communities} />
+              <EventForm event={e} going={counts[e.id] ?? 0} communities={communities} djs={djs} />
             </div>
           ))}
         </div>

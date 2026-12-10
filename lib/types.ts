@@ -34,9 +34,13 @@ export type PlannerEvent = {
   seriesId: string | null; // set on events created together as repeats
   status: EventStatus;
   flyer: Flyer | null;
+  lineup: string[]; // DJ ids, in order
   added: string; // ISO timestamp the event was added
   order: number;
 };
+
+/** A DJ, shown in event lineups. */
+export type DJ = { id: string; name: string; instagramUrl: string };
 
 /** A community someone follows, and when they started (ISO). */
 export type Follow = { id: string; since: string };

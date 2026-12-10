@@ -8,7 +8,16 @@ import {
   type SuggestionStatus,
   type UserDoc,
 } from "./mongo";
-import { flyerUrl, type Community, type EventType, type Friend, type Person, type Picks, type PlannerEvent } from "./types";
+import {
+  flyerUrl,
+  type Community,
+  type DJ,
+  type EventType,
+  type Friend,
+  type Person,
+  type Picks,
+  type PlannerEvent,
+} from "./types";
 
 export function toEvent(e: EventDoc): PlannerEvent {
   return {
@@ -27,6 +36,7 @@ export function toEvent(e: EventDoc): PlannerEvent {
     flyer: e.flyer
       ? { url: flyerUrl(e.flyer.id.toHexString()), width: e.flyer.width, height: e.flyer.height }
       : null,
+    lineup: (e.lineup ?? []).map((d) => d.toHexString()),
     added: (e.createdAt ?? new Date(0)).toISOString(),
     order: e.order ?? 0,
   };
@@ -39,6 +49,22 @@ export function toCommunity(c: CommunityDoc): Community {
     instagramUrl: c.instagramUrl ?? "",
     parentId: c.parentId ? c.parentId.toHexString() : null,
   };
+}
+
+/** Every DJ, A to Z. */
+export async function getDJs(): Promise<DJ[]> {
+  const { djs } = await collections();
+  const docs = await djs.find().sort({ nameKey: 1 }).toArray();
+  return docs.map((d) => ({ id: d._id.toHexString(), name: d.name, instagramUrl: d.instagramUrl ?? "" }));
+}
+
+/** How many events each DJ is on. */
+export async function getDJEventCounts(): Promise<Record<string, number>> {
+  const { events } = await collections();
+  const rows = await events
+    .aggregate<{ _id: ObjectId; n: number }>([{ $unwind: "$lineup" }, { $group: { _id: "$lineup", n: { $sum: 1 } } }])
+    .toArray();
+  return Object.fromEntries(rows.map((r) => [r._id.toHexString(), r.n]));
 }
 
 /** Every community, A to Z. There are only ever a handful, so load them all. */
@@ -87,24 +113,29 @@ async function picksByUser(userIds: ObjectId[], eventIds: ObjectId[]): Promise<M
  *  and the picks of everyone who has shared their calendar with me (and
  *  nobody else). */
 export async function getPlanner(me: UserDoc | null, from: string) {
-  const [docs, communities] = await Promise.all([findEvents(from), getCommunities()]);
+  const [docs, communities, djs] = await Promise.all([findEvents(from), getCommunities(), getDJs()]);
   const events = docs.map(toEvent);
-  if (!me) return { events, communities, myPicks: {} as Picks, friends: [] as Friend[] };
+  if (!me) {
+    return { events, communities, djs, myPicks: {} as Picks, myWent: {} as Record<string, boolean>, friends: [] as Friend[] };
+  }
 
-  const { users, shares } = await collections();
+  const { users, shares, picks: pickCol } = await collections();
   const incoming = await shares.find({ viewerId: me._id }).toArray();
   const ownerIds = incoming.map((s) => s.ownerId);
-  const [owners, picks] = await Promise.all([
+  const [owners, picks, answered] = await Promise.all([
     ownerIds.length ? users.find({ _id: { $in: ownerIds } }).toArray() : Promise.resolve([]),
     picksByUser(
       [me._id, ...ownerIds],
       docs.map((d) => d._id),
     ),
+    // Which past picks they've said they went to (or didn't).
+    pickCol.find({ userId: me._id, eventId: { $in: docs.map((d) => d._id) }, went: { $exists: true } }).toArray(),
   ]);
+  const myWent = Object.fromEntries(answered.map((p) => [p.eventId.toHexString(), !!p.went]));
   const friends: Friend[] = owners
     .map((o) => ({ ...toPerson(o), picks: picks.get(o._id.toHexString()) ?? {} }))
     .sort(byName);
-  return { events, communities, myPicks: picks.get(me._id.toHexString()) ?? {}, friends };
+  return { events, communities, djs, myPicks: picks.get(me._id.toHexString()) ?? {}, myWent, friends };
 }
 
 /** How many events each community is on, past and future. */
@@ -305,6 +336,7 @@ export async function getCalendarFeed(token: string) {
         .sort({ date: 1, order: 1 })
         .toArray()
     : [];
+  const djNames = new Map((await getDJs()).map((d) => [d.id, d.name]));
   const ids = [...new Set(docs.flatMap((e) => (e.communityIds ?? []).map((c) => c.toHexString())))];
   const names = new Map(
     ids.length
@@ -327,6 +359,7 @@ export async function getCalendarFeed(token: string) {
       ticketUrl: e.ticketUrl ?? "",
       instagramUrl: e.instagramUrl ?? "",
       communities: (e.communityIds ?? []).map((c) => names.get(c.toHexString())).filter((n): n is string => !!n),
+      lineup: (e.lineup ?? []).map((d) => djNames.get(d.toHexString())).filter((n): n is string => !!n),
       eventStatus: e.status ?? "",
       pick: status.get(e._id.toHexString()) ?? "want",
     })),
@@ -335,7 +368,7 @@ export async function getCalendarFeed(token: string) {
 
 // ---------- single event ----------
 
-export type EventDetails = PlannerEvent & { communities: Community[] };
+export type EventDetails = PlannerEvent & { communities: Community[]; djs: DJ[] };
 
 /** One event with the communities that run it (and their parents), or null
  *  if it doesn't exist. */
@@ -344,9 +377,14 @@ export async function getEventDetails(id: string): Promise<EventDetails | null> 
   const { events } = await collections();
   const doc = await events.findOne({ _id: new ObjectId(id) });
   if (!doc) return null;
-  const all = await getCommunities();
+  const [all, allDJs] = await Promise.all([getCommunities(), getDJs()]);
   const event = toEvent(doc);
-  return { ...event, communities: all.filter((c) => event.communityIds.includes(c.id)) };
+  const byId = new Map(allDJs.map((d) => [d.id, d]));
+  return {
+    ...event,
+    communities: all.filter((c) => event.communityIds.includes(c.id)),
+    djs: event.lineup.map((id) => byId.get(id)).filter((d): d is DJ => !!d),
+  };
 }
 
 /** Friends of `me` (people who share their calendar with them) who picked
@@ -372,4 +410,19 @@ export async function getFollowedCommunities(me: UserDoc): Promise<Community[]> 
   const ids = (me.follows ?? []).map((f) => f.id.toHexString());
   if (!ids.length) return [];
   return (await getCommunities()).filter((c) => ids.includes(c.id));
+}
+
+// ---------- activity log ----------
+
+export type ActivityEntry = { id: string; at: string; who: string; area: string; text: string };
+
+/** Recent admin changes, newest first. People entries only for owners. */
+export async function getActivity(includePeople: boolean, limit = 300): Promise<ActivityEntry[]> {
+  const { activity } = await collections();
+  const docs = await activity
+    .find(includePeople ? {} : { area: { $ne: "people" } })
+    .sort({ at: -1 })
+    .limit(limit)
+    .toArray();
+  return docs.map((a) => ({ id: a._id.toHexString(), at: a.at.toISOString(), who: a.actorName, area: a.area, text: a.text }));
 }

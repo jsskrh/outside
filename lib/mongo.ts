@@ -68,6 +68,16 @@ export type SuggestionDoc = {
   createdAt: Date;
 };
 
+/** A DJ who plays at events. */
+export type DJDoc = {
+  _id: ObjectId;
+  name: string;
+  /** Lower-case name, unique, so lineups reuse the same DJ. */
+  nameKey: string;
+  instagramUrl: string;
+  createdAt: Date;
+};
+
 /** An uploaded image (event flyers). Never changed once stored: a new flyer
  *  is a new image, so it can be cached forever. */
 export type ImageDoc = {
@@ -79,6 +89,17 @@ export type ImageDoc = {
   bytes: number;
   createdBy: ObjectId;
   createdAt: Date;
+};
+
+/** What an admin or owner changed. "people" entries (admins, members,
+ *  blocks) are shown to owners only. Kept for six months. */
+export type ActivityDoc = {
+  _id: ObjectId;
+  at: Date;
+  actorId: ObjectId;
+  actorName: string;
+  area: "events" | "communities" | "djs" | "suggestions" | "people";
+  text: string; // e.g. "cancelled Klub Aniko (Fri 11 Dec)"
 };
 
 /** Someone an owner removed and blocked from signing in again. */
@@ -106,6 +127,8 @@ export type EventDoc = {
   seriesId?: ObjectId | null;
   /** Missing or "" means it's on. */
   status?: EventStatus;
+  /** DJs playing, in lineup order. */
+  lineup?: ObjectId[];
   /** The event's flyer: an image in `images`, and its size. */
   flyer?: { id: ObjectId; width: number; height: number } | null;
   /** Old single link, moved into ticketUrl or instagramUrl on startup. */
@@ -129,6 +152,8 @@ export type PickDoc = {
   userId: ObjectId;
   eventId: ObjectId;
   status: Status;
+  /** After the event: did they actually go? Missing until they say. */
+  went?: boolean;
   updatedAt: Date;
 };
 
@@ -187,6 +212,8 @@ export async function collections() {
     suggestions: d.collection<SuggestionDoc>("suggestions"),
     blocks: d.collection<BlockDoc>("blocks"),
     images: d.collection<ImageDoc>("images"),
+    activity: d.collection<ActivityDoc>("activity"),
+    djs: d.collection<DJDoc>("djs"),
   };
 }
 
@@ -209,10 +236,14 @@ async function setup(d: Db) {
     d.collection("shares").createIndex({ viewerId: 1 }),
     d.collection("events").createIndex({ communityIds: 1 }),
     d.collection("communities").createIndex({ nameKey: 1 }, { unique: true }),
+    d.collection("djs").createIndex({ nameKey: 1 }, { unique: true }),
+    d.collection("events").createIndex({ lineup: 1 }),
     d.collection("admins").createIndex({ email: 1 }, { unique: true }),
     d.collection("suggestions").createIndex({ status: 1, createdAt: -1 }),
     d.collection("suggestions").createIndex({ userId: 1, createdAt: -1 }),
     d.collection("blocks").createIndex({ googleId: 1 }, { unique: true }),
+    // Activity entries delete themselves after about six months.
+    d.collection("activity").createIndex({ at: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 183 }),
   ]);
 
   await seedEvents(d);
