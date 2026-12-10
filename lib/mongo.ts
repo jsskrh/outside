@@ -49,9 +49,22 @@ import {
   SEED_EVENT_LINKS_13,
   SEED_ARTIST_LINKS_1,
   SEED_ARTIST_LINKS_2,
+  SEED_ARTIST_LINKS_3,
+  SEED_COMMUNITY_RENAMES_1,
+  SEED_COMMUNITIES_17,
+  SEED_LINK_REPLACES_1,
+  SEED_EVENT_LINKS_14,
+  SEED_DATED_EVENTS_3,
+  SEED_LINEUPS_8,
+  SEED_EVENT_MERGES_1,
+  SEED_EVENT_REMOVALS_1,
   type SeedArtistLink,
   type SeedArtistRename,
   type SeedCommunity,
+  type SeedCommunityRename,
+  type SeedEventMerge,
+  type SeedEventRemoval,
+  type SeedLinkReplace,
   type SeedDatedEvent,
   type SeedLineup,
   type SeedLineupAdd,
@@ -340,6 +353,15 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:event-details-8", () => seedEventLinks(d, SEED_EVENT_LINKS_13));
   await runOnce(d, "seeded:artist-links-1", () => seedArtistLinks(d, SEED_ARTIST_LINKS_1));
   await runOnce(d, "seeded:artist-links-2", () => seedArtistLinks(d, SEED_ARTIST_LINKS_2));
+  await runOnce(d, "renamed:communities-1", () => renameCommunities(d, SEED_COMMUNITY_RENAMES_1));
+  await runOnce(d, "seeded:communities-17", () => seedCommunities(d, SEED_COMMUNITIES_17));
+  await runOnce(d, "merged:events-1", () => mergeEvents(d, SEED_EVENT_MERGES_1));
+  await runOnce(d, "removed:events-1", () => removeEvents(d, SEED_EVENT_REMOVALS_1));
+  await runOnce(d, "replaced:links-1", () => replaceLinks(d, SEED_LINK_REPLACES_1));
+  await runOnce(d, "seeded:event-details-9", () => seedEventLinks(d, SEED_EVENT_LINKS_14));
+  await runOnce(d, "seeded:dated-events-3", () => seedDatedEvents(d, SEED_DATED_EVENTS_3));
+  await runOnce(d, "seeded:lineups-8", () => seedLineups(d, SEED_LINEUPS_8));
+  await runOnce(d, "seeded:artist-links-3", () => seedArtistLinks(d, SEED_ARTIST_LINKS_3));
   await runOnce(d, "migrated:artist-kinds", () => setArtistKinds(d));
   await runOnce(d, "migrated:b2b-members", () => splitBackToBacks(d.collection<DJDoc>("djs")));
   // After the b2b split, which can add a solo "KND".
@@ -476,6 +498,74 @@ async function mergeCommunity(d: Db, fromName: string, intoName: string) {
   await communities.deleteOne({ _id: from._id });
 }
 
+/** Renames communities in place (same id, followers and events); merges into a
+ *  community that already has the new name. */
+async function renameCommunities(d: Db, list: SeedCommunityRename[]) {
+  const communities = d.collection<CommunityDoc>("communities");
+  for (const r of list) {
+    if (await communities.findOne({ nameKey: communityKey(r.to) })) {
+      await mergeCommunity(d, r.from, r.to);
+    } else {
+      await communities.updateOne({ nameKey: communityKey(r.from) }, { $set: { name: r.to, nameKey: communityKey(r.to) } });
+    }
+  }
+}
+
+/** Folds a duplicate event into the real one: moves picks (keeping the stronger
+ *  one if someone picked both), adds its communities, fills in details the real
+ *  one is missing, then removes it. */
+async function mergeEvents(d: Db, list: SeedEventMerge[]) {
+  const events = d.collection<EventDoc>("events");
+  const picks = d.collection<PickDoc>("picks");
+  for (const m of list) {
+    const [from, into] = await Promise.all([events.findOne(m.from), events.findOne(m.into)]);
+    if (!from || !into || from._id.equals(into._id)) continue;
+    for (const p of await picks.find({ eventId: from._id }).toArray()) {
+      const theirs = await picks.findOne({ userId: p.userId, eventId: into._id });
+      if (!theirs) {
+        await picks.updateOne({ _id: p._id }, { $set: { eventId: into._id } });
+        continue;
+      }
+      if (p.status === "ticket" && theirs.status !== "ticket") {
+        await picks.updateOne({ _id: theirs._id }, { $set: { status: "ticket" } });
+      }
+      await picks.deleteOne({ _id: p._id });
+    }
+    const fill: Partial<EventDoc> = {};
+    for (const f of ["ticketUrl", "instagramUrl", "startTime", "endTime", "venue"] as const) {
+      if (!into[f] && from[f]) fill[f] = from[f];
+    }
+    if (!into.lineup?.length && from.lineup?.length) fill.lineup = from.lineup;
+    if (!into.flyer && from.flyer) fill.flyer = from.flyer;
+    await events.updateOne(
+      { _id: into._id },
+      { $set: fill, $addToSet: { communityIds: { $each: from.communityIds ?? [] } } },
+    );
+    if (from.flyer && into.flyer) await d.collection("images").deleteOne({ _id: from.flyer.id });
+    await events.deleteOne({ _id: from._id });
+  }
+}
+
+/** Removes events that aren't happening, with their picks and flyer. */
+async function removeEvents(d: Db, list: SeedEventRemoval[]) {
+  const events = d.collection<EventDoc>("events");
+  for (const r of list) {
+    for (const e of await events.find({ name: r.name, date: r.date }).toArray()) {
+      await d.collection<PickDoc>("picks").deleteMany({ eventId: e._id });
+      if (e.flyer) await d.collection("images").deleteOne({ _id: e.flyer.id });
+      await events.deleteOne({ _id: e._id });
+    }
+  }
+}
+
+/** Swaps a link for a newer one, only where it's still the old seeded link. */
+async function replaceLinks(d: Db, list: SeedLinkReplace[]) {
+  const events = d.collection<EventDoc>("events");
+  for (const r of list) {
+    await events.updateMany({ name: r.name, [r.field]: r.from }, { $set: { [r.field]: r.to } });
+  }
+}
+
 /** Fills in an event's links, times and venue (every event with that name),
  *  but only where they're still empty. */
 async function fillEventLinks(d: Db, ev: SeedEventLinks, date?: string) {
@@ -573,17 +663,19 @@ async function seedArtistLinks(d: Db, list: SeedArtistLink[]) {
         $setOnInsert: {
           name: a.name,
           nameKey,
-          instagramUrl: a.instagramUrl,
+          instagramUrl: a.instagramUrl ?? "",
           ...(a.kind ? { kind: a.kind } : {}),
           createdAt: new Date(),
         },
       },
       { upsert: true },
     );
-    await djs.updateOne(
-      { nameKey, $or: [{ instagramUrl: "" }, { instagramUrl: { $exists: false } }] },
-      { $set: { instagramUrl: a.instagramUrl } },
-    );
+    if (a.instagramUrl) {
+      await djs.updateOne(
+        { nameKey, $or: [{ instagramUrl: "" }, { instagramUrl: { $exists: false } }] },
+        { $set: { instagramUrl: a.instagramUrl } },
+      );
+    }
     if (a.kind) {
       await djs.updateOne({ nameKey, $or: [{ kind: { $exists: false } }, { kind: "dj" }] }, { $set: { kind: a.kind } });
     }

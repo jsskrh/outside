@@ -615,7 +615,7 @@ export const SEED_EVENT_LINKS_13: SeedEventLinks[] = [
 /** Artists' Instagram links, filled in only where an artist has none yet (so an
  *  admin's edit wins). Adds the artist if they aren't in the app yet. `kind`
  *  replaces the default "dj" (an admin's other choice stays). */
-export type SeedArtistLink = { name: string; instagramUrl: string; kind?: ArtistKind };
+export type SeedArtistLink = { name: string; instagramUrl?: string; kind?: ArtistKind };
 
 export const SEED_ARTIST_LINKS_1: SeedArtistLink[] = [
   { name: "KND", instagramUrl: "https://www.instagram.com/kingnonsoduke/" },
@@ -682,3 +682,297 @@ export const SEED_ARTIST_LINKS_2: SeedArtistLink[] = [
   { name: "Akiid", instagramUrl: "https://www.instagram.com/akiidmusiq_sa/" },
   { name: "State Offf", instagramUrl: "https://www.instagram.com/stateofff___/" },
 ];
+
+/** Communities renamed after they were added. Keeps the community (its id,
+ *  followers and events) and only changes the name; if one already has the new
+ *  name, the old one is merged into it. */
+export type SeedCommunityRename = { from: string; to: string };
+
+export const SEED_COMMUNITY_RENAMES_1: SeedCommunityRename[] = [{ from: "303", to: "303 Garage" }];
+
+const SUNDAY_SERVICE_TICKETS = "https://www.sundayservice.live/";
+
+export const SEED_COMMUNITIES_17: SeedCommunity[] = [
+  // Their first midweek service, with Sons of Ubuntu and friends.
+  { name: "Sunday Service", events: [{ name: "Midweek Service", add: { date: "2026-12-09", type: "rave" } }] },
+  {
+    // Groove Station runs its own nights; its site has the Welcome Groove on Fri 18 Dec.
+    name: "Groove Station",
+    events: [
+      { name: "Groove Station: Ke Dezemba" },
+      { name: "Groove District" },
+      { name: "Groove Station: Dance Èkó Welcome Groove", moveDate: { from: "2026-12-17", to: "2026-12-18" } },
+      { name: "Groove Station: Èkó Afters (5am to 10am)" },
+      { name: "Groove Station: Christmas Groove", add: { date: "2026-12-24", type: "rave" } },
+      { name: "Groove Station: New Year Groove (12am to 6am)" },
+    ],
+  },
+  // Christmas Groove is an Insert Nights takeover.
+  { name: "WeTalkSound", events: [{ name: "Groove Station: Christmas Groove" }] },
+  { name: "Mutual Friends", instagramUrl: "https://www.instagram.com/mutualfriendsx/", events: [{ name: "Mutual Friends" }] },
+  {
+    name: "303 Garage",
+    instagramUrl: "https://www.instagram.com/303garage.ng/",
+    events: [
+      // Their 24 Dec night is Mainland Garage (Reset V: Aurora).
+      { name: "Mainland Garage", renameFrom: "303" },
+      { name: "Alli's Room", ticketUrl: "https://www.allisroom.com/", add: { date: "2026-12-13", type: "rave" } },
+      { name: "WAC People x 303", add: { date: "2026-12-29", type: "rave" } },
+      { name: "303 Garage: Experiment XVII", add: { date: "2026-11-26", type: "rave" } },
+    ],
+  },
+  // Mainland Garage is a collaboration with Mainland House.
+  { name: "Mainland House", events: [{ name: "Mainland Garage" }] },
+  {
+    name: "HouseHouseHouse",
+    instagramUrl: "https://www.instagram.com/housexhousexhouse/",
+    events: [{ name: "House House House: Lagos", add: { date: "2026-12-19", type: "rave" } }],
+  },
+  { name: "Group Therapy", events: [{ name: "Group Therapy XV", add: { date: "2026-11-06", type: "rave" } }] },
+  // The Last Dance is on the 28th (their flyer), not the 27th.
+  { name: "PM2AM", events: [{ name: "PM2AM: The Last Dance", moveDate: { from: "2026-12-27", to: "2026-12-28" } }] },
+  // Void House is Group Collective's; Vol. III was with AFTRHRS.
+  {
+    name: "Group Collective",
+    events: [{ name: "Void House Vol. III", ticketUrl: "https://void-house.tikka.cloud/", add: { date: "2026-11-07", type: "rave" } }],
+  },
+  { name: "AFTRHRS", instagramUrl: "https://www.instagram.com/aftrhrs.ng/", events: [{ name: "Void House Vol. III" }] },
+  {
+    // Ardour on 13 Nov; their December night is the one called just "Ardour".
+    name: "Our Safe Haven",
+    events: [
+      {
+        name: "Ardour: The Ones Who Set the Pulse",
+        instagramUrl: "https://www.instagram.com/ardourrrrrr/",
+        ticketUrl: "https://ardour.ink/",
+        add: { date: "2026-11-13", type: "rave" },
+      },
+    ],
+  },
+  {
+    name: "AfroFete",
+    instagramUrl: "https://www.instagram.com/afrofete_/",
+    events: [{ name: "PM2AM x AfroFete: Tropicana Homecoming" }],
+  },
+  {
+    name: "Afroverified",
+    instagramUrl: "https://www.instagram.com/afroverified/",
+    events: [{ name: "PM2AM x AfroVerified: Sweet & Reckless" }],
+  },
+];
+
+/** A link replaced only if it's still the one seeded before, so an admin's
+ *  own change stays. */
+export type SeedLinkReplace = { name: string; field: "ticketUrl" | "instagramUrl"; from: string; to: string };
+
+export const SEED_LINK_REPLACES_1: SeedLinkReplace[] = [
+  {
+    name: "Groove District",
+    field: "ticketUrl",
+    from: "https://faaji.app/party/detty2?aid=linktree",
+    to: "https://faaji.app/party/pay/6afb15c8c4c3dc001510d854",
+  },
+  { name: "Dance Èkó (Day 1)", field: "ticketUrl", from: "https://www.danceeko.com/", to: "https://danceeko.com/tickets#tickets" },
+  { name: "Dance Èkó (Day 2)", field: "ticketUrl", from: "https://www.danceeko.com/", to: "https://danceeko.com/tickets#tickets" },
+];
+
+export const SEED_EVENT_LINKS_14: SeedEventLinks[] = [
+  { name: "Runway Service", startTime: "18:00", venue: "Shiro, Landmark Village, Oniru", ticketUrl: SUNDAY_SERVICE_TICKETS },
+  { name: "Midweek Service", startTime: "18:00", venue: "Auto Haus, Lekki Phase 1", ticketUrl: "https://eventporte.com/midweek" },
+  { name: "Mainland Service", startTime: "16:00", venue: "Triple C Event Center, Sabo, Yaba", ticketUrl: SUNDAY_SERVICE_TICKETS },
+  { name: "Mutual Friends", startTime: "21:00", endTime: "05:00", venue: "The Good Village, Lekki" },
+  { name: "Alli's Room", startTime: "16:00", endTime: "23:00" },
+  { name: "303 Garage: Experiment XVII", startTime: "21:00", venue: "Adrenaline Lounge, Akoka, Yaba" },
+  {
+    name: "Latitude and Friends",
+    startTime: "19:00",
+    endTime: "05:00",
+    venue: "Sixty by Chef Lu, Yaba",
+    ticketUrl: "https://www.pv.rsvp/latitude-and-friends",
+  },
+  { name: "Element House", venue: "White Stone Event Centre, Oniru", ticketUrl: "https://www.spektrum.live/" },
+  { name: "PM2AM x AfroVerified: Sweet & Reckless", startTime: "22:00", venue: "Casa 45, Victoria Island" },
+  { name: "PM2AM x AfroFete: Tropicana Homecoming", startTime: "19:00", endTime: "06:00", venue: "Voda Beach Club" },
+  {
+    name: "PM2AM: The Last Dance",
+    startTime: "21:00",
+    endTime: "05:00",
+    venue: "Casa 45, Victoria Island",
+    ticketUrl: "https://www.pm2amgang.com/",
+  },
+  { name: "House House House: Lagos", startTime: "22:00", venue: "Secret location (guest list)" },
+  { name: "Groove District", startTime: "21:00", venue: "Casa 45, Victoria Island" },
+  { name: "Amapiano Therapy", startTime: "21:00", venue: "Casa 45, Victoria Island" },
+  { name: "Ardour: The Ones Who Set the Pulse", venue: "Glitz Event Centre, Lekki" },
+  { name: "Void House Vol. III", startTime: "21:00", endTime: "06:00", venue: "Pop Landmark, Oniru" },
+];
+
+// South Social runs most Fridays; this flyer is for the 4th.
+export const SEED_DATED_EVENTS_3: SeedDatedEvent[] = [
+  {
+    date: "2026-12-04",
+    from: "South Social",
+    name: "South Social",
+    startTime: "20:00",
+    venue: "Curate Lagos, Oniru",
+    ticketUrl: "https://thechibyverse.com/",
+  },
+];
+
+export const SEED_LINEUPS_8: SeedLineup[] = [
+  {
+    event: "Runway Service",
+    lineup: ["Chidera", "Shewolf", "Revibe", "Kevin LNDN", "Icey", "Jamie Black", "Special Stanley"],
+  },
+  { event: "Midweek Service", lineup: ["Sons of Ubuntu", "Bigfootinyourface", "Chidera", "Revibe"] },
+  {
+    event: "Mainland Service",
+    lineup: ["Chidera", "King", "Marquay", "Revibe", "Pa Ngu", "Kiss", "KND", "Azzi On The Beat", "Banz"],
+  },
+  {
+    event: "Group Therapy XV",
+    lineup: [
+      "Jamie",
+      "Eunice Beckmann",
+      "Aniko",
+      "WeAreAllChemicals",
+      "Black Elektronika",
+      "Naija House Mafia",
+      "Monicashflow",
+      // Same pair as on Group Collective's anniversary lineup.
+      "Muri Thunder b2b Oko Madam",
+    ],
+  },
+  {
+    event: "Mutual Friends",
+    lineup: ["WeAreAllChemicals", "KND", "DMLR", "Deja Vu", "Ify", "Muri Thunder", "Dcon", "Marquay"],
+  },
+  { event: "303 Garage: Experiment XVII", lineup: ["Duub", "Visky Beat", "Kleros", "Fatimagbo", "Messengr", "King"] },
+  {
+    event: "South Social",
+    date: "2026-12-04",
+    lineup: ["DJ Tohbahd", "DJ Peejaay", "Farati", "Etee", "Rola", "DJ Naffy", "Seyi Millez", "Ibeh"],
+  },
+  { event: "Element House", lineup: ["Desiree", "Laolu", "Tefo Foxx", "S Fly"] },
+  {
+    // DJs, then MCs. Uncle Peejaay is DJ Peejaay (same Instagram).
+    event: "PM2AM x AfroVerified: Sweet & Reckless",
+    lineup: ["DJ Azeez", "Dynamiite", "Ezetimestwo", "OKP", "Pampam", "Phia", "DJ Peejaay", "Adelz", "Ibeh"],
+  },
+  {
+    // Al Xapo headlines; Nino b2b Frvky is the Groove Station takeover; Bala and Active Boy are hype.
+    event: "Groove District",
+    lineup: ["Al Xapo", "Rad", "Duretti", "Smeez & D3an", "Nino b2b Frvky", "Neezybeats", "Csta", "Bala", "Active Boy"],
+  },
+  {
+    // Aniko headlines; then the hype men.
+    event: "Amapiano Therapy",
+    lineup: ["Aniko", "Ify", "DJ Rabbit", "Smeez & D3an", "Bonamax", "Nino", "Dai", "Active Boy", "Bala", "Collins of Hype"],
+  },
+  {
+    event: "Ardour: The Ones Who Set the Pulse",
+    lineup: ["Yosa", "Tosar", "Jujuofthe234", "Kiss b2b Axara", "Azzi On The Beat", "KND", "Oko Madam"],
+  },
+  {
+    event: "Void House Vol. III",
+    lineup: [
+      "DJ Tee",
+      "Azzi On The Beat",
+      "IDKTITO",
+      "Momentum",
+      "Nasty Mane b2b Finding Alli",
+      "Sunrise",
+      "Six7even",
+      "Bigfootinyourface b2b Osagie",
+    ],
+  },
+  // So far; Captain Lulaz hosts.
+  { event: "PM2AM x AfroFete: Tropicana Homecoming", lineup: ["Ms Lani", "DJ Azeez", "Captain Lulaz"] },
+  {
+    // DJs, then the UduRoom live cypher.
+    event: "House House House: Lagos",
+    lineup: [
+      "Funky Blackman",
+      "Ayòfáwo",
+      "Gr8nes Voke",
+      "G.rizo",
+      "Jarlight",
+      "JimiDek",
+      "Beelove",
+      "Finn",
+      "Idaya",
+      "Nebbie",
+      "Ovye",
+      "Raldie",
+      "RONR",
+      "Yan'kin",
+    ],
+  },
+];
+
+const ig = (handle: string) => `https://www.instagram.com/${handle}/`;
+
+// Handles tagged in these flyers' captions, plus the hosts and live acts.
+export const SEED_ARTIST_LINKS_3: SeedArtistLink[] = [
+  { name: "Chidera", instagramUrl: ig("this_is_chidera") },
+  { name: "Shewolf", instagramUrl: ig("shewolfdj") },
+  { name: "Revibe", instagramUrl: ig("234revibe") },
+  { name: "Icey", instagramUrl: ig("icey.wav") },
+  { name: "Jamie Black", instagramUrl: ig("jamieblack.wav") },
+  { name: "Special Stanley", instagramUrl: ig("specialstanley") },
+  { name: "King", instagramUrl: ig("kingthedj.1") },
+  { name: "Kiss", instagramUrl: ig("kiss.haus") },
+  { name: "Azzi On The Beat", instagramUrl: ig("azzi_onthebeat") },
+  { name: "Jamie", instagramUrl: ig("this_is_jamiie") },
+  { name: "Eunice Beckmann", instagramUrl: ig("eunicebeckmann") },
+  { name: "Black Elektronika", instagramUrl: ig("blackelektronika") },
+  { name: "Naija House Mafia", instagramUrl: ig("naijahousemafia") },
+  { name: "Monicashflow", instagramUrl: ig("monicashflow") },
+  { name: "Deja Vu", instagramUrl: ig("maybe_dejavu") },
+  { name: "Dcon", instagramUrl: ig("dcon.trolroom") },
+  { name: "Ify", instagramUrl: ig("5starr_ify") },
+  { name: "DJ Tohbahd", instagramUrl: ig("djtohbahd") },
+  { name: "DJ Peejaay", instagramUrl: ig("dj_peejaay") },
+  { name: "Farati", instagramUrl: ig("farati.fm") },
+  { name: "Etee", instagramUrl: ig("whoisetee") },
+  { name: "Rola", instagramUrl: ig("officialrola._") },
+  { name: "DJ Naffy", instagramUrl: ig("naffythedeejay") },
+  { name: "Seyi Millez", instagramUrl: ig("seyimillez"), kind: "host" },
+  { name: "Ibeh", instagramUrl: ig("ebuka_ib"), kind: "host" },
+  { name: "DJ Latitude", instagramUrl: ig("dj_latitude") },
+  { name: "Desiree", instagramUrl: ig("desiree_rsa") },
+  { name: "DJ Azeez", instagramUrl: ig("azeezkasumu") },
+  { name: "Dynamiite", instagramUrl: ig("djdynamiite") },
+  { name: "Ezetimestwo", instagramUrl: ig("ezetimestwo") },
+  { name: "OKP", instagramUrl: ig("dj_okp") },
+  { name: "Pampam", instagramUrl: ig("_djpampam") },
+  { name: "Phia", instagramUrl: ig("sophiaobi_") },
+  { name: "Adelz", instagramUrl: ig("adelz.jor"), kind: "host" },
+  { name: "Ms Lani", instagramUrl: ig("ms._lani") },
+  { name: "Captain Lulaz", instagramUrl: ig("captainlulaz"), kind: "host" },
+  { name: "DJ Tee", instagramUrl: ig("iam_teevibes") },
+  { name: "Momentum", instagramUrl: ig("the.momentumm") },
+  { name: "Six7even", instagramUrl: ig("djsix7even") },
+  // Sunrise is Munachi Abii.
+  { name: "Sunrise", instagramUrl: ig("munachiabii") },
+  { name: "Osagie", instagramUrl: ig("osag.iele") },
+  ...["Bala", "Active Boy", "Collins of Hype"].map((name): SeedArtistLink => ({ name, kind: "host" })),
+  ...["Beelove", "Finn", "Idaya", "Nebbie", "Ovye", "Raldie", "RONR", "Yan'kin"].map(
+    (name): SeedArtistLink => ({ name, kind: "live" }),
+  ),
+];
+
+/** An event listed twice: `from` is folded into `into` (picks, communities and
+ *  any details `into` is missing), then removed. */
+export type SeedEventMerge = { from: { name: string; date: string }; into: { name: string; date: string } };
+
+// "Mainland House" on 24 Dec was the same night as Mainland Garage.
+export const SEED_EVENT_MERGES_1: SeedEventMerge[] = [
+  { from: { name: "Mainland House", date: "2026-12-24" }, into: { name: "Mainland Garage", date: "2026-12-24" } },
+];
+
+/** Events that aren't happening, removed with their picks and flyer. */
+export type SeedEventRemoval = { name: string; date: string };
+
+// Not on Groove Station's own list of nights.
+export const SEED_EVENT_REMOVALS_1: SeedEventRemoval[] = [{ name: "Groove Station", date: "2026-12-12" }];
