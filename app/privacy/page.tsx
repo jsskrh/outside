@@ -68,7 +68,7 @@ export default function PrivacyPage() {
           show them, and keeps a copy under that service&rsquo;s own privacy policy.
         </li>
         <li>
-          <b>Your recap</b> (your nights out, communities, DJs and the friends you went with) is only shown to you.
+          <b>Your recap</b> (your nights out, communities, artists and the friends you went with) is only shown to you.
           It&rsquo;s only shared if you share its image yourself.
         </li>
         <li>

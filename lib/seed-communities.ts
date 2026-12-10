@@ -332,20 +332,35 @@ export const SEED_LINEUPS_1: SeedLineup[] = [
   },
 ];
 
-export type SeedDJ = {
-  name: string;
-  instagramUrl?: string;
-  /** Events (by name) they play; they go first on the lineup. */
-  headlines?: string[];
-  /** The event had this DJ's Instagram as its own; take it off so it isn't shown twice. */
-  moveInstagramFrom?: string[];
-};
+// Blak Dave runs Blak Dave & Friends. He's a DJ too, but not confirmed on its lineup.
+export const BLAK_DAVE_IG = "https://www.instagram.com/blak_dave/";
 
-export const SEED_DJS_1: SeedDJ[] = [
+export const SEED_COMMUNITIES_14: SeedCommunity[] = [
+  { name: "Blak Dave", instagramUrl: BLAK_DAVE_IG, events: [{ name: "Blak Dave & Friends" }] },
+];
+
+export const SEED_EVENT_LINKS_7: SeedEventLinks[] = [
+  { name: "Latitude and Friends", instagramUrl: "https://www.instagram.com/latitudenfrenns/" },
+];
+
+/** Events that aren't run by a community in the app, added if no event has
+ *  that name yet. Details (venue, links) are filled in where empty. */
+export type SeedNewEvent = SeedEventLinks & { date: string; type: EventType; lineup?: string[] };
+
+// Comedy shows (from Arise News' December guide).
+export const SEED_NEW_EVENTS_1: SeedNewEvent[] = [
   {
-    name: "Blak Dave",
-    instagramUrl: "https://www.instagram.com/blak_dave/",
-    headlines: ["Blak Dave & Friends"],
-    moveInstagramFrom: ["Blak Dave & Friends"],
+    date: "2026-12-12",
+    name: "Kennyblaq Reckless Musicomedy Festival",
+    type: "comedy",
+    venue: "Mobolaji Johnson Arena, TBS",
+    lineup: ["Kenny Blaq"],
+  },
+  {
+    date: "2026-12-13",
+    name: "Punchline Live 5.0",
+    type: "comedy",
+    venue: "Alliance Française (Mike Adenuga Centre), Ikoyi",
+    lineup: ["Punchline Amund", "Cobhams Asuquo", "Kenny Blaq", "Omobaba No. 1"],
   },
 ];

@@ -15,7 +15,7 @@ export function DJForm({ dj, eventCount = 0 }: { dj?: DJ; eventCount?: number })
   return (
     <form ref={formRef} className="cform djform" action={action} onSubmit={submitTo(action)}>
       {dj && <input type="hidden" name="id" value={dj.id} />}
-      <input name="name" defaultValue={dj?.name ?? ""} placeholder="DJ name" required maxLength={60} aria-label="DJ name" />
+      <input name="name" defaultValue={dj?.name ?? ""} placeholder="Artist name" required maxLength={60} aria-label="Artist name" />
       <input
         name="instagramUrl"
         type="text"
@@ -27,7 +27,7 @@ export function DJForm({ dj, eventCount = 0 }: { dj?: DJ; eventCount?: number })
       />
       <div className="btns">
         <button className="pill pri" data-main disabled={pending}>
-          {pending ? "Saving…" : dj ? "Save" : "Add DJ"}
+          {pending ? "Saving…" : dj ? "Save" : "Add artist"}
         </button>
         {dj && (
           <button

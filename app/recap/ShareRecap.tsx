@@ -82,7 +82,7 @@ async function draw(d: ShareData): Promise<Blob> {
   x.fillStyle = "#c9c9d3";
   const sub = [`${d.events} ${d.events === 1 ? "event" : "events"}`];
   if (d.communities) sub.push(`${d.communities} ${d.communities === 1 ? "community" : "communities"}`);
-  if (d.sets) sub.push(`${d.sets} DJ sets`);
+  if (d.sets) sub.push(`${d.sets} sets`);
   x.fillText(sub.join(" · "), 80, 1160);
 
   // Highlights
@@ -98,7 +98,7 @@ async function draw(d: ShareData): Promise<Blob> {
   };
   if (d.people) row("Your people", d.people);
   if (d.topDJ) row("On repeat", `${d.topDJ.name} · ${d.topDJ.count} sets`);
-  else if (d.djs.length) row("On the decks", d.djs.join(", "));
+  else if (d.djs.length) row("Who you caught", d.djs.join(", "));
   if (d.friends.length) row("Went with", d.friends.slice(0, 3).join(", "));
 
   x.font = `700 30px ${body}`;

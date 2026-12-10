@@ -118,7 +118,7 @@ export function EventForm({
           name="lineup"
           rows={1}
           defaultValue={lineup}
-          placeholder="Lineup: DJ names, separated by commas or new lines"
+          placeholder="Lineup: artist names, separated by commas or new lines"
           aria-label="Lineup"
         />
         {!event && (

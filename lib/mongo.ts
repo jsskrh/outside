@@ -15,17 +15,20 @@ import {
   SEED_COMMUNITIES_11,
   SEED_COMMUNITIES_12,
   SEED_COMMUNITIES_13,
+  SEED_COMMUNITIES_14,
+  BLAK_DAVE_IG,
   SEED_EVENT_LINKS_1,
   SEED_EVENT_LINKS_2,
   SEED_EVENT_LINKS_3,
   SEED_EVENT_LINKS_4,
   SEED_EVENT_LINKS_5,
   SEED_EVENT_LINKS_6,
-  SEED_DJS_1,
+  SEED_EVENT_LINKS_7,
+  SEED_NEW_EVENTS_1,
   SEED_LINEUPS_1,
   type SeedCommunity,
-  type SeedDJ,
   type SeedLineup,
+  type SeedNewEvent,
   type SeedEventLinks,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
@@ -271,12 +274,15 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:event-links-2", () => seedEventLinks(d, SEED_EVENT_LINKS_2));
   await runOnce(d, "seeded:event-links-3", () => seedEventLinks(d, SEED_EVENT_LINKS_3));
   await runOnce(d, "seeded:event-details-1", () => seedEventLinks(d, SEED_EVENT_LINKS_4));
-  await runOnce(d, "seeded:djs-1", () => seedDJs(d, SEED_DJS_1));
   await runOnce(d, "seeded:communities-12", () => seedCommunities(d, SEED_COMMUNITIES_12));
   await runOnce(d, "seeded:event-details-2", () => seedEventLinks(d, SEED_EVENT_LINKS_5));
   await runOnce(d, "seeded:communities-13", () => seedCommunities(d, SEED_COMMUNITIES_13));
   await runOnce(d, "seeded:event-details-3", () => seedEventLinks(d, SEED_EVENT_LINKS_6));
   await runOnce(d, "seeded:lineups-1", () => seedLineups(d, SEED_LINEUPS_1));
+  await runOnce(d, "seeded:communities-14", () => seedCommunities(d, SEED_COMMUNITIES_14));
+  await runOnce(d, "fixed:blak-dave-lineup", () => blakDaveRunsHisNights(d));
+  await runOnce(d, "seeded:event-links-4", () => seedEventLinks(d, SEED_EVENT_LINKS_7));
+  await runOnce(d, "seeded:new-events-1", () => seedNewEvents(d, SEED_NEW_EVENTS_1));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -450,27 +456,46 @@ async function seedLineups(d: Db, list: SeedLineup[]) {
   }
 }
 
-/** Adds DJs (keeping any already there) and puts them on their events' lineups. */
-async function seedDJs(d: Db, list: SeedDJ[]) {
+/** An earlier seed put Blak Dave on the Blak Dave & Friends lineups, but he runs
+ *  them and isn't confirmed to play. He stays an artist (with his Instagram);
+ *  he's just taken off those lineups. His community shows his Instagram on the
+ *  events, so they don't repeat it. */
+async function blakDaveRunsHisNights(d: Db) {
   const djs = d.collection<DJDoc>("djs");
   const events = d.collection<EventDoc>("events");
-  for (const s of list) {
-    const nameKey = communityKey(s.name);
-    await djs.updateOne(
-      { nameKey },
-      { $setOnInsert: { name: s.name, nameKey, instagramUrl: "", createdAt: new Date() } },
-      { upsert: true },
-    );
-    if (s.instagramUrl) await djs.updateOne({ nameKey, instagramUrl: "" }, { $set: { instagramUrl: s.instagramUrl } });
-    const dj = await djs.findOne({ nameKey });
-    if (!dj) continue;
-    for (const name of s.headlines ?? []) {
-      await events.updateMany({ name, lineup: { $ne: dj._id } }, { $push: { lineup: { $each: [dj._id], $position: 0 } } });
+  await events.updateMany({ name: "Blak Dave & Friends", instagramUrl: BLAK_DAVE_IG }, { $unset: { instagramUrl: "" } });
+  const nameKey = communityKey("Blak Dave");
+  await djs.updateOne(
+    { nameKey },
+    { $setOnInsert: { name: "Blak Dave", nameKey, instagramUrl: BLAK_DAVE_IG, createdAt: new Date() } },
+    { upsert: true },
+  );
+  await djs.updateOne({ nameKey, instagramUrl: "" }, { $set: { instagramUrl: BLAK_DAVE_IG } });
+  const dj = await djs.findOne({ nameKey });
+  if (dj) await events.updateMany({ name: "Blak Dave & Friends" }, { $pull: { lineup: dj._id } });
+}
+
+/** Adds events that no community in the app runs, with their details and lineup. */
+async function seedNewEvents(d: Db, list: SeedNewEvent[]) {
+  const events = d.collection<EventDoc>("events");
+  for (const ev of list) {
+    if (!(await events.findOne({ name: ev.name }))) {
+      const last = await events.find({ date: ev.date }).sort({ order: -1 }).limit(1).next();
+      await events.insertOne({
+        date: ev.date,
+        name: ev.name,
+        type: ev.type,
+        ticketUrl: "",
+        instagramUrl: "",
+        communityIds: [],
+        order: (last?.order ?? -1) + 1,
+        createdAt: new Date(),
+      } as never);
     }
-    if (s.instagramUrl) {
-      for (const name of s.moveInstagramFrom ?? []) {
-        await events.updateMany({ name, instagramUrl: s.instagramUrl }, { $unset: { instagramUrl: "" } });
-      }
-    }
+    await fillEventLinks(d, ev);
   }
+  await seedLineups(
+    d,
+    list.filter((ev) => ev.lineup?.length).map((ev) => ({ event: ev.name, lineup: ev.lineup! })),
+  );
 }

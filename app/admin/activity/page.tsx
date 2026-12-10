@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Activity · Outside" };
 const AREA_LABEL: Record<string, string> = {
   events: "Event",
   communities: "Community",
-  djs: "DJ",
+  djs: "Artist",
   suggestions: "Suggestion",
   people: "People",
 };

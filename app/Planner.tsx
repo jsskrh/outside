@@ -570,6 +570,7 @@ export default function Planner({
         <span><i className="t-party" />Party</span>
         <span><i className="t-fest" />Festival</span>
         <span><i className="t-movie" />Movie</span>
+        <span><i className="t-comedy" />Comedy</span>
       </div>
       <table>
         <thead>
@@ -991,8 +992,8 @@ export default function Planner({
               value={query}
               onChange={(ev) => setQuery(ev.target.value)}
               onKeyDown={(ev) => ev.key === "Escape" && setSearchOpen(false)}
-              placeholder="Search events, DJs, crews, venues"
-              aria-label="Search events, DJs, crews, venues"
+              placeholder="Search events, artists, crews, venues"
+              aria-label="Search events, artists, crews, venues"
             />
             {query.trim().length >= 2 && !results.length && <p className="empty">Nothing found.</p>}
             {results.length > 0 && (

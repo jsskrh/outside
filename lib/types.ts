@@ -1,4 +1,4 @@
-export const EVENT_TYPES = ["rave", "party", "fest", "movie"] as const;
+export const EVENT_TYPES = ["rave", "party", "fest", "movie", "comedy"] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 export const TYPE_LABEL: Record<EventType, string> = {
@@ -6,6 +6,16 @@ export const TYPE_LABEL: Record<EventType, string> = {
   party: "Party",
   fest: "Festival",
   movie: "Movie",
+  comedy: "Comedy",
+};
+
+/** "2 raves", "1 comedy show": for counts like the recap's. */
+export const TYPE_COUNT: Record<EventType, [string, string]> = {
+  rave: ["rave", "raves"],
+  party: ["party", "parties"],
+  fest: ["festival", "festivals"],
+  movie: ["movie", "movies"],
+  comedy: ["comedy show", "comedy shows"],
 };
 
 export type Status = "want" | "ticket";

@@ -273,7 +273,7 @@ async function readEventForm(fd: FormData) {
   if (!EVENT_STATUSES.includes(status)) return fail("Pick a status.");
   const lineupNames = parseLineup(String(fd.get("lineup") ?? ""));
   if (lineupNames.length > MAX_LINEUP) return fail(`Keep the lineup to ${MAX_LINEUP} names.`);
-  if (lineupNames.some((n) => n.length > 60)) return fail("DJ names must be under 60 characters.");
+  if (lineupNames.some((n) => n.length > 60)) return fail("Artist names must be under 60 characters.");
   return {
     ok: true as const,
     value: {
@@ -856,7 +856,7 @@ export async function unfollowCommunity(fd: FormData) {
   await setFollow(String(fd.get("communityId") ?? ""), false);
 }
 
-// ---------- admin: DJs ----------
+// ---------- admin: artists (DJs, singers, anyone on a lineup) ----------
 
 async function readDJForm(fd: FormData) {
   const name = String(fd.get("name") ?? "").trim().replace(/\s+/g, " ");
@@ -868,7 +868,7 @@ async function readDJForm(fd: FormData) {
 
 export async function addDJ(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const me = await requireAdmin();
-  if (!me) return fail("Only admins can edit DJs.");
+  if (!me) return fail("Only admins can edit artists.");
   const form = await readDJForm(fd);
   if (!form.ok) return form;
   const { djs } = await collections();
@@ -879,24 +879,24 @@ export async function addDJ(_prev: ActionResult, fd: FormData): Promise<ActionRe
     throw e;
   }
   refreshAll();
-  await logActivity(me, "djs", `added the DJ ${form.value.name}`);
+  await logActivity(me, "djs", `added the artist ${form.value.name}`);
   return { ok: true, message: `Added ${form.value.name}` };
 }
 
 export async function saveDJ(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
   const me = await requireAdmin();
-  if (!me) return fail("Only admins can edit DJs.");
+  if (!me) return fail("Only admins can edit artists.");
   const id = toObjectId(fd.get("id"));
-  if (!id) return fail("Unknown DJ.");
+  if (!id) return fail("Unknown artist.");
   const form = await readDJForm(fd);
   if (!form.ok) return form;
   const { djs } = await collections();
   let before;
   try {
     before = await djs.findOneAndUpdate({ _id: id }, { $set: form.value }, { returnDocument: "before" });
-    if (!before) return fail("That DJ was already deleted.");
+    if (!before) return fail("That artist was already deleted.");
   } catch (e) {
-    if (isDuplicateKey(e)) return fail(`Another DJ is already called ${form.value.name}.`);
+    if (isDuplicateKey(e)) return fail(`Another artist is already called ${form.value.name}.`);
     throw e;
   }
   refreshAll();
@@ -904,7 +904,7 @@ export async function saveDJ(_prev: ActionResult, fd: FormData): Promise<ActionR
   if (before.name !== form.value.name) changes.push(`renamed from ${before.name}`);
   const [was, now] = [before.instagramUrl ?? null, form.value.instagramUrl ?? null];
   if (was !== now) changes.push(`Instagram link ${!was ? "added" : !now ? "removed" : "changed"}`);
-  if (changes.length) await logActivity(me, "djs", `edited the DJ ${form.value.name}: ${changes.join(", ")}`);
+  if (changes.length) await logActivity(me, "djs", `edited the artist ${form.value.name}: ${changes.join(", ")}`);
   return { ok: true, message: "Saved" };
 }
 
@@ -919,5 +919,5 @@ export async function deleteDJ(fd: FormData) {
   await events.updateMany({ lineup: id }, { $pull: { lineup: id } });
   await djs.deleteOne({ _id: id });
   refreshAll();
-  if (dj) await logActivity(me, "djs", `deleted the DJ ${dj.name}`);
+  if (dj) await logActivity(me, "djs", `deleted the artist ${dj.name}`);
 }

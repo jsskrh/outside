@@ -11,6 +11,7 @@
   --rave: #b28cff;
   --party: #ff8a5c;
   --movie: #5ee6d0;
+  --comedy: #5b9dff;
   --bad: #ff6b6b;
   --sans: var(--font-inter), system-ui, sans-serif;
   --display: var(--font-syne), var(--font-inter), system-ui, sans-serif;
@@ -194,6 +195,7 @@ h1 em { font-style: normal; color: var(--tix); }
 .ev.t-party .type { color: var(--party); }
 .ev.t-fest .type { color: var(--fest); }
 .ev.t-movie .type { color: var(--movie); }
+.ev.t-comedy .type { color: var(--comedy); }
 .ev.ticket .type { color: #333; }
 .ev .type .by { color: var(--mute); font-weight: 600; }
 .ev.ticket .type .by { color: #333; }
@@ -246,6 +248,7 @@ h1 em { font-style: normal; color: var(--tix); }
 .search .result.t-party::before { background: var(--party); }
 .search .result.t-fest::before { background: var(--fest); }
 .search .result.t-movie::before { background: var(--movie); }
+.search .result.t-comedy::before { background: var(--comedy); }
 
 /* cancelled and postponed events */
 .ev.st-cancelled, .ev.st-postponed { opacity: .55; }
@@ -271,6 +274,7 @@ h1 em { font-style: normal; color: var(--tix); }
 .ev.compact.t-party .nm::before { background: var(--party); }
 .ev.compact.t-fest .nm::before { background: var(--fest); }
 .ev.compact.t-movie .nm::before { background: var(--movie); }
+.ev.compact.t-comedy .nm::before { background: var(--comedy); }
 .ev.compact .fr { margin-top: 4px; }
 
 .fr { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
@@ -300,6 +304,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .tlegend i.t-party { background: var(--party); }
 .tlegend i.t-fest { background: var(--fest); }
 .tlegend i.t-movie { background: var(--movie); }
+.tlegend i.t-comedy { background: var(--comedy); }
 .monthnav { display: flex; align-items: center; gap: 6px; padding: 2px 4px 8px; flex-wrap: wrap; }
 .monthnav h2 { font: 800 24px/1.1 var(--display); letter-spacing: -.3px; margin: 0 6px 0 4px; }
 .monthnav h2 span, .mhead span { font-family: var(--sans); font-weight: 600; color: var(--mute); letter-spacing: 0; }
@@ -356,6 +361,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .dots i.t-party { background: var(--party); }
 .dots i.t-fest { background: var(--fest); }
 .dots i.t-movie { background: var(--movie); }
+.dots i.t-comedy { background: var(--comedy); }
 .dots b { font-size: 10px; line-height: 6px; color: var(--mute); }
 .mc.sel .dots b { color: var(--bg); }
 .mday h3 { font-size: 15px; font-weight: 700; margin: 0 2px 2px; }
@@ -400,6 +406,7 @@ td.today { box-shadow: inset 0 0 0 2px var(--tix); }
 .dtype.t-party { color: var(--party); }
 .dtype.t-fest { color: var(--fest); }
 .dtype.t-movie { color: var(--movie); }
+.dtype.t-comedy { color: var(--comedy); }
 .details h4 { font: 800 22px/1.15 var(--display); letter-spacing: -.3px; }
 .dwhen { font-size: 14px; color: #c9c9d3; margin-top: 6px; }
 .dwhen a { color: var(--txt); text-underline-offset: 3px; }

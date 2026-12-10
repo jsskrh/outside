@@ -7,7 +7,7 @@ import { Avatar, firstName } from "@/components/Avatar";
 import { addMonths, formatDay, formatMonth, formatShort, monthKey, monthName, parseISODate, todayISO } from "@/lib/dates";
 import { getRecap, leader, recapPeriods, type Period } from "@/lib/recap";
 import { getMe } from "@/lib/session";
-import { TYPE_LABEL } from "@/lib/types";
+import { TYPE_COUNT, type EventType } from "@/lib/types";
 import { RecapWent } from "./RecapWent";
 import { ShareRecap } from "./ShareRecap";
 
@@ -35,7 +35,7 @@ async function Recap({ searchParams }: Pick<PageProps<"/recap">, "searchParams">
     return (
       <section className="card">
         <h1>Your recap</h1>
-        <p className="muted">Sign in to see your nights out, the crews you followed and the DJs you caught.</p>
+        <p className="muted">Sign in to see your nights out, the crews you followed and the artists you caught.</p>
         <form action={signInWithGoogle} className="actions">
           <input type="hidden" name="redirectTo" value="/recap" />
           <button className="pill pri big">Sign in with Google</button>
@@ -63,14 +63,14 @@ async function Recap({ searchParams }: Pick<PageProps<"/recap">, "searchParams">
   const first = firstName(me.name);
   const maxBar = Math.max(1, ...r.busiest.map((b) => b.count));
   const busiest = [...r.busiest].sort((a, b) => b.count - a.count)[0];
-  // Only crown a community or DJ when they're clearly ahead; "on repeat" needs 2+ sets.
+  // Only crown a community or artist when they're clearly ahead; "on repeat" needs 2+ sets.
   const topCommunity = leader(r.communities);
   const topDJ = leader(r.djs, 2);
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const more = (shown: number, total: number) => (total > shown ? ` and ${total - shown} more` : "");
   const typeLine = Object.entries(r.types)
     .sort((a, b) => b[1] - a[1])
-    .map(([t, n]) => `${n} ${TYPE_LABEL[t as keyof typeof TYPE_LABEL].toLowerCase()}${n === 1 ? "" : "s"}`)
+    .map(([t, n]) => `${n} ${TYPE_COUNT[t as EventType][n === 1 ? 0 : 1]}`)
     .join(" · ");
 
   return (
@@ -155,7 +155,7 @@ async function Recap({ searchParams }: Pick<PageProps<"/recap">, "searchParams">
               <p className="rlabel">On repeat</p>
               <h2 className="rhead">{topDJ.name}</h2>
               <p className="rsub">
-                Your most-seen DJ · {topDJ.count} sets · {r.sets} DJ sets caught
+                Your most-seen artist · {topDJ.count} sets · {r.sets} sets caught
               </p>
               {r.djs.length > 1 && (
                 <p className="rsub">
@@ -170,8 +170,8 @@ async function Recap({ searchParams }: Pick<PageProps<"/recap">, "searchParams">
           ) : (
             r.djs.length > 0 && (
               <section className="rcard r-pink">
-                <p className="rlabel">On the decks</p>
-                <h2 className="rhead">{r.djCount === 1 ? r.djs[0].name : plural(r.djCount, "DJ", "DJs")}</h2>
+                <p className="rlabel">Who you caught</p>
+                <h2 className="rhead">{r.djCount === 1 ? r.djs[0].name : plural(r.djCount, "artist", "artists")}</h2>
                 <p className="rsub">
                   {r.djCount === 1
                     ? plural(r.sets, "set", "sets")

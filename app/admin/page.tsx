@@ -71,8 +71,8 @@ async function Admin({ searchParams }: Pick<PageProps<"/admin">, "searchParams">
         <Link className="pill" href="/admin/communities">
           Communities ({communities.length})
         </Link>
-        <Link className="pill" href="/admin/djs">
-          DJs ({djs.length})
+        <Link className="pill" href="/admin/artists">
+          Artists ({djs.length})
         </Link>
         <Link className={`pill ${waiting ? "pri" : ""}`} href="/admin/suggestions">
           Suggestions{waiting ? ` (${waiting} waiting)` : ""}
