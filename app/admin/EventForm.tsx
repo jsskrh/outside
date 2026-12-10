@@ -10,11 +10,13 @@ import {
   EVENT_TYPES,
   TYPE_LABEL,
   guessArtistKind,
+  type ArtistKind,
   type Community,
   type DJ,
   type EventType,
   type PlannerEvent,
 } from "@/lib/types";
+import { actLabel, actName, communityKey, connector, parseLineup } from "@/lib/lineup";
 
 /** Add an event (no `event`), or edit one. Adding one goes on to its page. */
 export function EventForm({
@@ -170,28 +172,44 @@ export function EventForm({
   );
 }
 
-/** Same splitting as the server: commas or new lines, duplicates dropped. */
-function parseLineup(raw: string): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const part of raw.split(/[,\n]/)) {
-    const name = part.trim().replace(/\s+/g, " ");
-    const key = name.toLowerCase();
-    if (!name || seen.has(key)) continue;
-    seen.add(key);
-    out.push(name);
+type Preview = { key: string; label: string; kind: ArtistKind; note: string };
+
+/** What one lineup slot will be once saved: an existing act, or a new artist
+ *  or b2b set (and which names in it are new). */
+function preview(names: string[], djs: DJ[], newKind: ArtistKind): Preview {
+  const byKey = new Map(djs.map((d) => [communityKey(d.name), d]));
+  const byId = new Map(djs.map((d) => [d.id, d]));
+  const nameOf = (id: string) => byId.get(id)?.name ?? "";
+  const key = names.map(communityKey).join(" + ");
+  const found = names.map((n) => byKey.get(communityKey(n)));
+
+  if (names.length === 1) {
+    const d = found[0];
+    if (!d) return { key, label: names[0], kind: newKind, note: `new ${ARTIST_KIND_LABEL[newKind]}` };
+    return { key, label: actLabel(d.name, d.members.map(nameOf)), kind: d.kind, note: "" };
   }
-  return out;
+  if (found.every(Boolean)) {
+    // A set named inside a set stands for its members, as on the server.
+    const ids = [...new Set(found.flatMap((d) => (d!.members.length ? d!.members : [d!.id])))];
+    const set = djs.find((d) => d.members.length === ids.length && ids.every((id) => d.members.includes(id)));
+    if (set) return { key, label: actLabel(set.name, set.members.map(nameOf)), kind: set.kind, note: "" };
+    return { key, label: actName(ids.map(nameOf)), kind: found[0]!.kind, note: `new ${connector(ids.length)}` };
+  }
+  const fresh = names.filter((_, i) => !found[i]);
+  return {
+    key,
+    label: actName(names),
+    kind: found.find(Boolean)?.kind ?? newKind,
+    note: `new ${connector(names.length)} · ${fresh.join(", ")} new`,
+  };
 }
 
 /** The lineup as typed, with a preview of who it matches, and which names
  *  are new (and what they'll be added as), so typos don't quietly become
- *  new artists. */
+ *  new artists. "A b2b B" (or b3b) is a set of A and B. */
 function LineupField({ defaultValue, djs, type }: { defaultValue: string; djs: DJ[]; type: EventType }) {
   const [raw, setRaw] = useState(defaultValue);
-  const byKey = new Map(djs.map((d) => [d.name.toLowerCase().replace(/\s+/g, " "), d]));
-  const names = parseLineup(raw);
-  const newKind = guessArtistKind(type);
+  const acts = parseLineup(raw).map((names) => preview(names, djs, guessArtistKind(type)));
 
   return (
     <div className="field span4">
@@ -202,24 +220,16 @@ function LineupField({ defaultValue, djs, type }: { defaultValue: string; djs: D
         rows={2}
         value={raw}
         onChange={(e) => setRaw(e.target.value)}
-        placeholder="Artist names, separated by commas or new lines. Keep them in running order."
+        placeholder="Artist names in running order, separated by commas or new lines. Back to back: “A b2b B”."
       />
-      {names.length > 0 && (
+      {acts.length > 0 && (
         <ul className="lpreview" aria-label="Lineup preview">
-          {names.map((n) => {
-            const d = byKey.get(n.toLowerCase());
-            return d ? (
-              <li key={n} title={ARTIST_KIND_LABEL[d.kind]}>
-                <i className={`kdot k-${d.kind}`} aria-hidden />
-                {d.name}
-              </li>
-            ) : (
-              <li key={n} className="new">
-                <i className={`kdot k-${newKind}`} aria-hidden />
-                {n} <small>new {ARTIST_KIND_LABEL[newKind]}</small>
-              </li>
-            );
-          })}
+          {acts.map((a) => (
+            <li key={a.key} className={a.note ? "new" : ""} title={ARTIST_KIND_LABEL[a.kind]}>
+              <i className={`kdot k-${a.kind}`} aria-hidden />
+              {a.label} {a.note && <small>{a.note}</small>}
+            </li>
+          ))}
         </ul>
       )}
     </div>

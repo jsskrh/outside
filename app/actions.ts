@@ -20,6 +20,8 @@ import {
 } from "@/lib/dates";
 import { eventLabel, logActivity } from "@/lib/activity";
 import { isInstagram, normalizeLink } from "@/lib/links";
+import { leaveSets, renameInSets, resolveAct, resolveLineup } from "@/lib/acts";
+import { parseLineup, splitAct } from "@/lib/lineup";
 import { collections, communityKey, isDuplicateKey, type EventDoc } from "@/lib/mongo";
 import { getAdmin, getMe, isOwner, isOwnerEmail, toObjectId } from "@/lib/session";
 import {
@@ -282,9 +284,9 @@ async function readEventForm(fd: FormData) {
   if (venue.length > 100) return fail("Keep the venue under 100 characters.");
   const status = String(fd.get("status") ?? "") as EventStatus;
   if (!EVENT_STATUSES.includes(status)) return fail("Pick a status.");
-  const lineupNames = parseLineup(String(fd.get("lineup") ?? ""));
-  if (lineupNames.length > MAX_LINEUP) return fail(`Keep the lineup to ${MAX_LINEUP} names.`);
-  if (lineupNames.some((n) => n.length > 60)) return fail("Artist names must be under 60 characters.");
+  const lineupActs = parseLineup(String(fd.get("lineup") ?? ""));
+  if (lineupActs.flat().length > MAX_LINEUP) return fail(`Keep the lineup to ${MAX_LINEUP} names.`);
+  if (lineupActs.flat().some((n) => n.length > 60)) return fail("Artist names must be under 60 characters.");
   const newKind = guessArtistKind(type as EventType);
   return {
     ok: true as const,
@@ -299,45 +301,12 @@ async function readEventForm(fd: FormData) {
       endTime,
       venue,
       status,
-      lineup: await resolveDJs(lineupNames, newKind),
+      lineup: lineupActs.length ? await resolveLineup((await collections()).djs, lineupActs, newKind) : [],
     },
   };
 }
 
 const MAX_LINEUP = 40;
-
-/** "A, B\nC b2b D" → ["A", "B", "C b2b D"]: one DJ (or b2b pairing) per comma
- *  or line, duplicates dropped. */
-function parseLineup(raw: string): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const part of raw.split(/[,\n]/)) {
-    const name = part.trim().replace(/\s+/g, " ");
-    const key = communityKey(name);
-    if (!name || seen.has(key)) continue;
-    seen.add(key);
-    out.push(name);
-  }
-  return out;
-}
-
-/** Finds each artist by name (any capitalisation), adding new ones as
- *  `newKind`, and returns their ids in lineup order. */
-async function resolveDJs(names: string[], newKind: ArtistKind): Promise<ObjectId[]> {
-  if (!names.length) return [];
-  const { djs } = await collections();
-  const ids: ObjectId[] = [];
-  for (const name of names) {
-    const nameKey = communityKey(name);
-    const doc = await djs.findOneAndUpdate(
-      { nameKey },
-      { $setOnInsert: { name, nameKey, instagramUrl: "", kind: newKind, createdAt: new Date() } },
-      { upsert: true, returnDocument: "after" },
-    );
-    if (doc) ids.push(doc._id);
-  }
-  return ids;
-}
 
 const MAX_REPEATS = 52;
 
@@ -800,32 +769,40 @@ export async function dismissSuggestion(fd: FormData) {
 const MAX_FLYER_BYTES = 950_000;
 const FLYER_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-/** Sets an event's flyer, replacing any old one. */
-export async function setFlyer(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
-  const me = await requireAdmin();
-  if (!me) return fail("Only admins can add flyers.");
-  const id = toObjectId(fd.get("id"));
-  const file = fd.get("flyer");
-  if (!id || !(file instanceof File)) return fail("Pick an image.");
+/** Checks an uploaded image (shrunk in the browser) and stores it. */
+async function storeImage(fd: FormData, field: string, by: ObjectId) {
+  const file = fd.get(field);
+  if (!(file instanceof File)) return fail("Pick an image.");
   if (!FLYER_TYPES.includes(file.type)) return fail("Use a JPEG, PNG or WebP image.");
   if (file.size > MAX_FLYER_BYTES) return fail("That image is too big. Try a smaller one.");
   const width = Math.round(Number(fd.get("width")));
   const height = Math.round(Number(fd.get("height")));
   if (!(width > 0 && width <= 4000 && height > 0 && height <= 4000)) return fail("Couldn't read the image size.");
-
-  const { events, images } = await collections();
-  const ev = await events.findOne({ _id: id }, { projection: { flyer: 1, name: 1, date: 1 } });
-  if (!ev) return fail("That event was deleted.");
+  const { images } = await collections();
   const r = await images.insertOne({
     data: new Binary(Buffer.from(await file.arrayBuffer())),
     contentType: file.type,
     width,
     height,
     bytes: file.size,
-    createdBy: me._id,
+    createdBy: by,
     createdAt: new Date(),
   } as never);
-  await events.updateOne({ _id: id }, { $set: { flyer: { id: r.insertedId, width, height } } });
+  return { ok: true as const, value: { id: r.insertedId, width, height } };
+}
+
+/** Sets an event's flyer, replacing any old one. */
+export async function setFlyer(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (!me) return fail("Only admins can add flyers.");
+  const id = toObjectId(fd.get("id"));
+  if (!id) return fail("Pick an image.");
+  const { events } = await collections();
+  const ev = await events.findOne({ _id: id }, { projection: { flyer: 1, name: 1, date: 1 } });
+  if (!ev) return fail("That event was deleted.");
+  const img = await storeImage(fd, "flyer", me._id);
+  if (!img.ok) return img;
+  await events.updateOne({ _id: id }, { $set: { flyer: img.value } });
   await deleteImages(ev.flyer ? [ev.flyer.id] : []);
   refreshAll();
   await logActivity(me, "events", `${ev.flyer ? "changed the flyer on" : "added a flyer to"} ${eventLabel(ev)}`);
@@ -891,8 +868,16 @@ export async function addDJ(_prev: ActionResult, fd: FormData): Promise<ActionRe
   const form = await readDJForm(fd);
   if (!form.ok) return form;
   const { djs } = await collections();
+  const names = splitAct(form.value.name);
   try {
-    await djs.insertOne({ ...form.value, createdAt: new Date() } as never);
+    if (names.length > 1) {
+      // "A b2b B" is a set of A and B, made the same way as from a lineup.
+      if (await djs.findOne({ nameKey: form.value.nameKey })) return fail(`${form.value.name} is already on the list.`);
+      const id = await resolveAct(djs, names, form.value.kind);
+      await djs.updateOne({ _id: id }, { $set: { kind: form.value.kind, instagramUrl: form.value.instagramUrl } });
+    } else {
+      await djs.insertOne({ ...form.value, createdAt: new Date() } as never);
+    }
   } catch (e) {
     if (isDuplicateKey(e)) return fail(`${form.value.name} is already on the list.`);
     throw e;
@@ -910,6 +895,11 @@ export async function saveDJ(_prev: ActionResult, fd: FormData): Promise<ActionR
   const form = await readDJForm(fd);
   if (!form.ok) return form;
   const { djs } = await collections();
+  if (await djs.findOne({ nameKey: form.value.nameKey, _id: { $ne: id } })) {
+    return fail(`Another artist is already called ${form.value.name}.`);
+  }
+  // Sets named after them ("Old b2b B") follow the new name.
+  await renameInSets(djs, id, form.value.name);
   let before;
   try {
     before = await djs.findOneAndUpdate({ _id: id }, { $set: form.value }, { returnDocument: "before" });
@@ -946,6 +936,38 @@ export async function setArtistKind(id: string, kindRaw: string): Promise<Action
   return { ok: true };
 }
 
+/** Sets an artist's photo, replacing any old one. */
+export async function setArtistPhoto(_prev: ActionResult, fd: FormData): Promise<ActionResult> {
+  const me = await requireAdmin();
+  if (!me) return fail("Only admins can add photos.");
+  const id = toObjectId(fd.get("id"));
+  if (!id) return fail("Pick an image.");
+  const { djs } = await collections();
+  const dj = await djs.findOne({ _id: id }, { projection: { photo: 1, name: 1 } });
+  if (!dj) return fail("That artist was deleted.");
+  const img = await storeImage(fd, "photo", me._id);
+  if (!img.ok) return img;
+  await djs.updateOne({ _id: id }, { $set: { photo: img.value } });
+  await deleteImages(dj.photo ? [dj.photo.id] : []);
+  refreshAll();
+  await logActivity(me, "djs", `${dj.photo ? "changed the photo of" : "added a photo of"} ${dj.name}`);
+  return { ok: true, message: "Photo saved" };
+}
+
+export async function removeArtistPhoto(fd: FormData) {
+  const me = await requireAdmin();
+  if (!me) return;
+  const id = toObjectId(fd.get("id"));
+  if (!id) return;
+  const { djs } = await collections();
+  const dj = await djs.findOne({ _id: id }, { projection: { photo: 1, name: 1 } });
+  if (!dj?.photo) return;
+  await djs.updateOne({ _id: id }, { $unset: { photo: "" } });
+  await deleteImages([dj.photo.id]);
+  refreshAll();
+  await logActivity(me, "djs", `removed the photo of ${dj.name}`);
+}
+
 /** Deletes an artist and takes them off every lineup. */
 export async function deleteDJ(fd: FormData) {
   const me = await requireAdmin();
@@ -954,8 +976,10 @@ export async function deleteDJ(fd: FormData) {
   if (!id) return;
   const { djs, events } = await collections();
   const dj = await djs.findOne({ _id: id });
+  await leaveSets(djs, events, id);
   await events.updateMany({ lineup: id }, { $pull: { lineup: id } });
   await djs.deleteOne({ _id: id });
+  await deleteImages(dj?.photo ? [dj.photo.id] : []);
   refreshAll();
   if (dj) await logActivity(me, "djs", `deleted the artist ${dj.name}`);
   redirect("/admin/artists");

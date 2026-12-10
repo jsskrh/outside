@@ -6,7 +6,7 @@ import { submitTo } from "@/components/submitForm";
 import { ARTIST_KIND_LABEL, ARTIST_KINDS, type ArtistKind, type DJ } from "@/lib/types";
 
 /** Add an artist (no `artist`) or edit one. */
-export function ArtistForm({ artist, eventCount = 0 }: { artist?: DJ; eventCount?: number }) {
+export function ArtistForm({ artist, eventCount = 0, isSet = false }: { artist?: DJ; eventCount?: number; isSet?: boolean }) {
   const [state, action, pending] = useActionState(artist ? saveDJ : addDJ, null);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -19,6 +19,14 @@ export function ArtistForm({ artist, eventCount = 0 }: { artist?: DJ; eventCount
       <label className="field">
         <span>Name</span>
         <input name="name" defaultValue={artist?.name ?? ""} placeholder="e.g. Kenny Blaq" required maxLength={60} />
+        {isSet ? (
+          <small className="hint">
+            Named after who&rsquo;s in it. If they go by a nickname together, put that here: lineups then show the
+            nickname with who&rsquo;s in it.
+          </small>
+        ) : (
+          !artist && <small className="hint">For a b2b or b3b set, type &ldquo;A b2b B&rdquo;.</small>
+        )}
       </label>
       <KindPicker defaultValue={artist?.kind ?? "dj"} />
       <label className="field">
@@ -43,7 +51,11 @@ export function ArtistForm({ artist, eventCount = 0 }: { artist?: DJ; eventCount
             formAction={deleteDJ}
             formNoValidate
             onClick={(e) => {
-              const extra = eventCount ? ` They come off ${eventCount} ${eventCount === 1 ? "lineup" : "lineups"}.` : "";
+              const extra = isSet
+                ? " The artists in it stay."
+                : eventCount
+                  ? ` They come off ${eventCount} ${eventCount === 1 ? "lineup" : "lineups"}.`
+                  : "";
               if (!window.confirm(`Delete ${artist.name}?${extra}`)) e.preventDefault();
             }}
           >

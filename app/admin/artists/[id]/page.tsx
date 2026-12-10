@@ -5,8 +5,10 @@ import { Suspense } from "react";
 import { getArtist } from "@/lib/data";
 import { formatDay, todayISO } from "@/lib/dates";
 import { getAdmin } from "@/lib/session";
+import { connector } from "@/lib/lineup";
 import { ARTIST_KIND_LABEL, TYPE_LABEL } from "@/lib/types";
 import { ArtistForm } from "../../ArtistForm";
+import { PhotoField } from "../../PhotoField";
 
 export const metadata: Metadata = { title: "Artist · Outside admin" };
 
@@ -29,7 +31,8 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
   if (!me) return null;
   const found = await getArtist(id);
   if (!found) return <p className="empty">That artist was deleted.</p>;
-  const { artist, events } = found;
+  const { artist, events, members, sets } = found;
+  const setOf = (lineup: string[]) => sets.find((x) => lineup.includes(x.id));
   const today = todayISO();
   const upcoming = events.filter((e) => e.date >= today);
   const past = events.filter((e) => e.date < today).reverse();
@@ -40,9 +43,39 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
         <h1>{artist.name}</h1>
         <span className={`kbadge k-${artist.kind}`}>{ARTIST_KIND_LABEL[artist.kind]}</span>
       </div>
-      <section className="card">
-        <ArtistForm artist={artist} eventCount={events.length} />
-      </section>
+      {members.length > 1 && (
+        <p className="esub">
+          {connector(members.length)} set:{" "}
+          {members.map((m, i) => (
+            <span key={m.id}>
+              {i > 0 && (i === members.length - 1 ? " and " : ", ")}
+              <Link href={`/admin/artists/${m.id}`}>{m.name}</Link>
+            </span>
+          ))}
+        </p>
+      )}
+      {sets.length > 0 && (
+        <p className="esub">
+          Also plays back to back as{" "}
+          {sets.map((x, i) => (
+            <span key={x.id}>
+              {i > 0 && ", "}
+              <Link href={`/admin/artists/${x.id}`}>{x.name}</Link>
+            </span>
+          ))}
+        </p>
+      )}
+      <div className="split">
+        <section className="card">
+          <ArtistForm artist={artist} eventCount={events.length} isSet={members.length > 1} />
+        </section>
+        <aside>
+          <section className={`card k-${artist.kind}`}>
+            <h2>Photo</h2>
+            <PhotoField artistId={artist.id} name={artist.name} photo={artist.photo} />
+          </section>
+        </aside>
+      </div>
       <section className="card">
         <h2>
           On {events.length} {events.length === 1 ? "lineup" : "lineups"}
@@ -55,6 +88,7 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
                   <b>{e.name}</b>
                   <small>
                     {formatDay(e.date, true)} · {TYPE_LABEL[e.type]}
+                    {setOf(e.lineup) && ` · as ${setOf(e.lineup)!.name}`}
                     {e.date < today && " · past"}
                   </small>
                 </Link>

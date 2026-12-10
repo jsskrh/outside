@@ -28,6 +28,7 @@ import { instagramHandle, safeUrl } from "@/lib/links";
 import {
   EVENT_STATUS_LABEL,
   TYPE_LABEL,
+  toActs,
   type Community,
   type DJ,
   type Follow,
@@ -160,7 +161,7 @@ export default function Planner({
 
   const communityById = useMemo(() => new Map(communities.map((c) => [c.id, c])), [communities]);
   const djById = useMemo(() => new Map(djs.map((d) => [d.id, d])), [djs]);
-  const lineupOf = (e: PlannerEvent) => e.lineup.map((id) => djById.get(id)).filter((d): d is DJ => !!d);
+  const lineupOf = (e: PlannerEvent) => toActs(e.lineup, djById);
   const details = (detailsId && events.find((e) => e.id === detailsId)) || null;
 
   // Drop ?e=<id> from the address bar once its details are open, so a reload
@@ -391,7 +392,7 @@ export default function Planner({
           e.name,
           e.venue,
           ...e.communityIds.map((id) => communityById.get(id)?.name ?? ""),
-          ...e.lineup.map((id) => djById.get(id)?.name ?? ""),
+          ...toActs(e.lineup, djById).flatMap((a) => [a.name, ...a.with.map((m) => m.name)]),
         ].join(" "),
       ).includes(q),
     );

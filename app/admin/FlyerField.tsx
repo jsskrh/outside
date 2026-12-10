@@ -2,34 +2,8 @@
 
 import { startTransition, useActionState, useRef } from "react";
 import { removeFlyer, setFlyer } from "@/app/actions";
+import { shrinkImage } from "@/components/shrinkImage";
 import type { Flyer } from "@/lib/types";
-
-const MAX_W = 1080;
-const MAX_H = 1600;
-const TARGET_BYTES = 900_000;
-
-/** Shrinks a photo to phone size as a JPEG, lowering quality until it's
- *  under the upload limit. */
-async function shrink(file: File): Promise<{ blob: Blob; width: number; height: number }> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_W / bitmap.width, MAX_H / bitmap.height);
-  const width = Math.round(bitmap.width * scale);
-  const height = Math.round(bitmap.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no canvas");
-  ctx.fillStyle = "#000"; // transparent PNGs get a black background, not white
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  for (const quality of [0.86, 0.78, 0.7, 0.6, 0.5]) {
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
-    if (blob && blob.size <= TARGET_BYTES) return { blob, width, height };
-  }
-  throw new Error("too big");
-}
 
 /** Add, change or remove an event's flyer (shown in the event's details and
  *  in link previews). */
@@ -40,7 +14,7 @@ export function FlyerField({ eventId, flyer }: { eventId: string; flyer: Flyer |
   async function upload(file: File) {
     let shrunk;
     try {
-      shrunk = await shrink(file);
+      shrunk = await shrinkImage(file, { maxW: 1080, maxH: 1600 });
     } catch {
       startTransition(() => action(errorForm()));
       return;

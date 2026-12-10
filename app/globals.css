@@ -218,6 +218,9 @@ h1 em { font-style: normal; color: var(--tix); }
 .lineup .sep { color: var(--mute); font-weight: 400; }
 .lineup + .lineup { margin-top: 8px; }
 .lineup .lkind { display: block; font-size: 12px; font-weight: 600; color: var(--mute); line-height: 1.4; }
+.lineup .b2b { color: var(--mute); font-weight: 500; font-size: .85em; }
+.lineup .with { color: var(--mute); font-weight: 500; }
+.lineup .with a { color: #c9c9d3; }
 .dlist .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
 /* did you go? */
@@ -616,6 +619,37 @@ select.kind {
 }
 select.kind option { color: #111; background: #fff; }
 .chips.kinds input:checked + span { background: var(--k); border-color: var(--k); color: #111; }
+
+/* artists grid */
+.agrid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+.acard {
+  display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s;
+}
+.acard:has(.acard-main:hover) { border-color: #3d3d4c; }
+.acard-main { display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; min-width: 0; }
+.acard-main b { font-size: 14px; font-weight: 700; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acard-main small { font-size: 12px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acard select.kind { align-self: flex-start; }
+.aphoto {
+  display: grid; aspect-ratio: 1; width: 100%; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--k, var(--mute)) 34%, var(--card2)), var(--card2) 75%);
+}
+.aphoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.aphoto .initials {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  font: 800 clamp(22px, 5vw, 34px)/1 var(--display); letter-spacing: -.5px;
+  color: color-mix(in srgb, var(--k, var(--mute)) 70%, var(--txt));
+}
+.aphoto.split { gap: 2px; background: var(--bg); }
+.aphoto.split > * { min-width: 0; background: linear-gradient(145deg, color-mix(in srgb, var(--k, var(--mute)) 30%, var(--card2)), var(--card2) 80%); }
+.aphoto.split .initials { font-size: 20px; }
+.photofield { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.photofield form { display: contents; }
+.aphoto.big { max-width: 240px; }
+.aphoto.big .initials { font-size: 44px; }
+.esub a { color: var(--txt); text-underline-offset: 3px; }
+.field .hint { font-size: 12px; color: var(--mute); line-height: 1.45; }
 
 /* labelled form fields */
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

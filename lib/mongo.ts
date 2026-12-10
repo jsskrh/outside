@@ -1,5 +1,7 @@
 import "server-only";
 import { MongoClient, MongoServerError, type Binary, type Db, type ObjectId } from "mongodb";
+import { renameInSets, resolveLineup, splitBackToBacks } from "./acts";
+import { communityKey, splitAct } from "./lineup";
 import { isInstagram } from "./links";
 import {
   SEED_COMMUNITIES_1,
@@ -53,7 +55,7 @@ import {
   type SeedEventLinks,
 } from "./seed-communities";
 import { SEED_EVENTS } from "./seed-events";
-import type { ArtistKind, EventStatus, EventType, Status } from "./types";
+import { guessArtistKind, type ArtistKind, type EventStatus, type EventType, type Status } from "./types";
 
 export type UserDoc = {
   _id: ObjectId;
@@ -109,6 +111,11 @@ export type DJDoc = {
   instagramUrl: string;
   /** Missing on artists added before kinds existed; read as "dj". */
   kind?: ArtistKind;
+  /** Set on a b2b or b3b set: the artists in it, in billing order. The set
+   *  is an artist of its own so it can have a nickname and an Instagram. */
+  members?: ObjectId[];
+  /** Their photo: a square image in `images`. */
+  photo?: { id: ObjectId; width: number; height: number } | null;
   createdAt: Date;
 };
 
@@ -161,7 +168,7 @@ export type EventDoc = {
   seriesId?: ObjectId | null;
   /** Missing or "" means it's on. */
   status?: EventStatus;
-  /** DJs playing, in lineup order. */
+  /** Acts playing, in running order: artists, or b2b/b3b sets of them. */
   lineup?: ObjectId[];
   /** The event's flyer: an image in `images`, and its size. */
   flyer?: { id: ObjectId; width: number; height: number } | null;
@@ -253,7 +260,7 @@ export async function collections() {
 
 export const isDuplicateKey = (e: unknown) => e instanceof MongoServerError && e.code === 11000;
 
-export const communityKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
+export { communityKey };
 
 // Indexes, a one-time load of the starting events, and one-time data updates.
 // `meta` markers make sure each load runs once, so deleting events later
@@ -271,6 +278,7 @@ async function setup(d: Db) {
     d.collection("events").createIndex({ communityIds: 1 }),
     d.collection("communities").createIndex({ nameKey: 1 }, { unique: true }),
     d.collection("djs").createIndex({ nameKey: 1 }, { unique: true }),
+    d.collection("djs").createIndex({ members: 1 }),
     d.collection("events").createIndex({ lineup: 1 }),
     d.collection("admins").createIndex({ email: 1 }, { unique: true }),
     d.collection("suggestions").createIndex({ status: 1, createdAt: -1 }),
@@ -325,6 +333,7 @@ async function setup(d: Db) {
   await runOnce(d, "seeded:lineups-7", () => seedLineups(d, SEED_LINEUPS_7));
   await runOnce(d, "seeded:event-details-8", () => seedEventLinks(d, SEED_EVENT_LINKS_13));
   await runOnce(d, "migrated:artist-kinds", () => setArtistKinds(d));
+  await runOnce(d, "migrated:b2b-members", () => splitBackToBacks(d.collection<DJDoc>("djs")));
 }
 
 /** Runs `fn` unless it has already run. `fn` must be safe to repeat, since two
@@ -484,24 +493,17 @@ async function seedDatedEvents(d: Db, list: SeedDatedEvent[]) {
   }
 }
 
-/** Sets lineups on events that don't have one yet, adding any new DJs. */
+/** Sets lineups on events that don't have one yet, adding any new artists
+ *  ("A b2b B" becomes a set of A and B). */
 async function seedLineups(d: Db, list: SeedLineup[]) {
   const djs = d.collection<DJDoc>("djs");
   const events = d.collection<EventDoc>("events");
   for (const s of list) {
-    const ids: ObjectId[] = [];
-    for (const name of s.lineup) {
-      const nameKey = communityKey(name);
-      await djs.updateOne(
-        { nameKey },
-        { $setOnInsert: { name, nameKey, instagramUrl: "", createdAt: new Date() } },
-        { upsert: true },
-      );
-      const dj = await djs.findOne({ nameKey });
-      if (dj) ids.push(dj._id);
-    }
+    const match = { name: s.event, ...(s.date ? { date: s.date } : {}) };
+    const ev = await events.findOne(match, { projection: { type: 1 } });
+    const ids = await resolveLineup(djs, s.lineup.map(splitAct), guessArtistKind(ev?.type ?? "rave"));
     await events.updateMany(
-      { name: s.event, ...(s.date ? { date: s.date } : {}), $or: [{ lineup: { $exists: false } }, { lineup: { $size: 0 } }] },
+      { ...match, $or: [{ lineup: { $exists: false } }, { lineup: { $size: 0 } }] },
       { $set: { lineup: ids } },
     );
   }
@@ -526,21 +528,10 @@ async function blakDaveRunsHisNights(d: Db) {
   if (dj) await events.updateMany({ name: "Blak Dave & Friends" }, { $pull: { lineup: dj._id } });
 }
 
-/** Finds each artist by name (any capitalisation), adding new ones, in order. */
+/** Finds each act by name (any capitalisation), adding new ones, in order.
+ *  "A b2b B" becomes a set of A and B. */
 async function artistIds(d: Db, names: string[]) {
-  const djs = d.collection<DJDoc>("djs");
-  const ids: ObjectId[] = [];
-  for (const name of names) {
-    const nameKey = communityKey(name);
-    await djs.updateOne(
-      { nameKey },
-      { $setOnInsert: { name, nameKey, instagramUrl: "", createdAt: new Date() } },
-      { upsert: true },
-    );
-    const dj = await djs.findOne({ nameKey });
-    if (dj) ids.push(dj._id);
-  }
-  return ids;
+  return resolveLineup(d.collection<DJDoc>("djs"), names.map(splitAct), "dj");
 }
 
 /** Adds names to lineups that already have acts, skipping anyone already on them. */
@@ -569,6 +560,7 @@ async function renameArtists(d: Db, list: SeedArtistRename[]) {
     if (!old) continue;
     const target = await djs.findOne({ nameKey: communityKey(r.to) });
     if (!target) {
+      await renameInSets(djs, old._id, r.to);
       await djs.updateOne({ _id: old._id }, { $set: { name: r.to, nameKey: communityKey(r.to) } });
       continue;
     }
@@ -582,6 +574,8 @@ async function renameArtists(d: Db, list: SeedArtistRename[]) {
     if (old.instagramUrl && !target.instagramUrl) {
       await djs.updateOne({ _id: target._id }, { $set: { instagramUrl: old.instagramUrl } });
     }
+    // b2b and b3b sets with the old artist in them get the existing one instead.
+    await djs.updateMany({ members: old._id }, { $set: { "members.$[x]": target._id } }, { arrayFilters: [{ x: old._id }] });
     await djs.deleteOne({ _id: old._id });
   }
 }
@@ -615,15 +609,17 @@ async function seedNewEvents(d: Db, list: SeedNewEvent[]) {
 // lineup is a comedian, and the rest are DJs until an admin says otherwise.
 const LIVE_ACTS = ["Olamide", "Fireboy", "Pheelz", "Young Jonn", "Adekunle Gold", "Cobhams Asuquo"];
 
-/** Gives every artist added before kinds existed a kind. Leaves any kind
- *  already set alone, so it's safe to repeat. */
+/** Gives every artist added before kinds existed a kind. It runs before any
+ *  admin can pick one, so the only kinds already set are seeds' "dj" default,
+ *  which the live acts and comedians here replace. Safe to repeat. */
 async function setArtistKinds(d: Db) {
   const djs = d.collection<DJDoc>("djs");
   const events = d.collection<EventDoc>("events");
   const unset = { kind: { $exists: false } };
+  const unsetOrDJ = { kind: { $in: [null, "dj"] as ArtistKind[] } };
   const set = (kind: ArtistKind) => ({ $set: { kind } });
-  await djs.updateMany({ ...unset, nameKey: { $in: LIVE_ACTS.map(communityKey) } }, set("live"));
+  await djs.updateMany({ ...unsetOrDJ, nameKey: { $in: LIVE_ACTS.map(communityKey) } }, set("live"));
   const comedy = (await events.distinct("lineup", { type: "comedy" })).filter((id): id is ObjectId => !!id);
-  if (comedy.length) await djs.updateMany({ ...unset, _id: { $in: comedy } }, set("comedian"));
+  if (comedy.length) await djs.updateMany({ ...unsetOrDJ, _id: { $in: comedy } }, set("comedian"));
   await djs.updateMany(unset, set("dj"));
 }

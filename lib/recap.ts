@@ -95,7 +95,12 @@ export async function getRecap(me: UserDoc, period: Period, today: string): Prom
     : [];
   const pickOf = new Map(mine.map((p) => [p.eventId.toHexString(), p]));
   const communityNames = new Map((await communities.find().toArray()).map((c) => [c._id.toHexString(), c.name]));
-  const djNames = new Map((await djs.find().toArray()).map((d) => [d._id.toHexString(), d.name]));
+  const allDJs = await djs.find().toArray();
+  const djNames = new Map(allDJs.map((d) => [d._id.toHexString(), d.name]));
+  // A b2b or b3b set credits each artist in it.
+  const credited = new Map(
+    allDJs.map((d) => [d._id.toHexString(), d.members?.length ? d.members.map((m) => m.toHexString()) : [d._id.toHexString()]]),
+  );
 
   const went = docs.filter((e) => attended(pickOf.get(e._id.toHexString())!));
   const unanswered = docs.filter((e) => {
@@ -114,10 +119,13 @@ export async function getRecap(me: UserDoc, period: Period, today: string): Prom
       if (n) byCommunity.set(n, (byCommunity.get(n) ?? 0) + 1);
     }
     for (const d of e.lineup ?? []) {
-      const n = djNames.get(d.toHexString());
-      if (!n) continue;
+      const who = credited.get(d.toHexString());
+      if (!who) continue;
       sets++;
-      byDJ.set(n, (byDJ.get(n) ?? 0) + 1);
+      for (const id of who) {
+        const n = djNames.get(id);
+        if (n) byDJ.set(n, (byDJ.get(n) ?? 0) + 1);
+      }
     }
   }
 

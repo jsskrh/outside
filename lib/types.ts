@@ -72,8 +72,29 @@ export const ARTIST_KIND_PLURAL: Record<ArtistKind, string> = {
  *  comedians, everything else defaults to DJ. Admins fix the rest. */
 export const guessArtistKind = (type: EventType): ArtistKind => (type === "comedy" ? "comedian" : "dj");
 
-/** An artist (DJ, live act, comedian or host), shown in event lineups. */
-export type DJ = { id: string; name: string; instagramUrl: string; kind: ArtistKind };
+/** An artist (DJ, live act, comedian or host), shown in event lineups. A
+ *  b2b or b3b set is an artist too, with the ids of the artists in it as
+ *  `members` (empty for everyone else), so it can have a nickname. */
+export type DJ = {
+  id: string;
+  name: string;
+  instagramUrl: string;
+  kind: ArtistKind;
+  members: string[];
+  photo: string | null; // a square image's URL
+};
+
+/** A lineup act with its set's members looked up (none for a solo act). */
+export type Act = DJ & { with: DJ[] };
+
+/** Lineup ids → acts, skipping any that were deleted. */
+export function toActs(ids: string[], byId: Map<string, DJ>): Act[] {
+  return ids.flatMap((id) => {
+    const d = byId.get(id);
+    if (!d) return [];
+    return [{ ...d, with: d.members.map((m) => byId.get(m)).filter((m): m is DJ => !!m) }];
+  });
+}
 
 /** A community someone follows, and when they started (ISO). */
 export type Follow = { id: string; since: string };

@@ -1,5 +1,6 @@
 import "server-only";
 import { ObjectId } from "mongodb";
+import { actLabel } from "./lineup";
 import {
   collections,
   isDuplicateKey,
@@ -12,6 +13,8 @@ import {
 import {
   flyerUrl,
   type Community,
+  toActs,
+  type Act,
   type DJ,
   type EventType,
   type Friend,
@@ -53,7 +56,14 @@ export function toCommunity(c: CommunityDoc): Community {
 }
 
 export function toDJ(d: DJDoc): DJ {
-  return { id: d._id.toHexString(), name: d.name, instagramUrl: d.instagramUrl ?? "", kind: d.kind ?? "dj" };
+  return {
+    id: d._id.toHexString(),
+    name: d.name,
+    instagramUrl: d.instagramUrl ?? "",
+    kind: d.kind ?? "dj",
+    members: (d.members ?? []).map((m) => m.toHexString()),
+    photo: d.photo ? flyerUrl(d.photo.id.toHexString()) : null,
+  };
 }
 
 /** Every artist, A to Z. */
@@ -63,15 +73,36 @@ export async function getDJs(): Promise<DJ[]> {
   return docs.map(toDJ);
 }
 
-/** One artist and every event they're on, soonest first, or null. */
-export async function getArtist(id: string): Promise<{ artist: DJ; events: PlannerEvent[] } | null> {
+export type ArtistPage = {
+  artist: DJ;
+  members: DJ[]; // who's in it, for a b2b or b3b set
+  sets: DJ[]; // the b2b and b3b sets they're in
+  events: PlannerEvent[]; // soonest first, including their sets' events
+};
+
+/** One artist, who's in them or what sets they're in, and every event they
+ *  play, or null. */
+export async function getArtist(id: string): Promise<ArtistPage | null> {
   if (!/^[a-f0-9]{24}$/i.test(id)) return null;
   const { djs, events } = await collections();
   const _id = new ObjectId(id);
   const doc = await djs.findOne({ _id });
   if (!doc) return null;
-  const docs = await events.find({ lineup: _id }).sort({ date: 1, order: 1 }).toArray();
-  return { artist: toDJ(doc), events: docs.map(toEvent) };
+  const [members, sets] = await Promise.all([
+    doc.members?.length ? djs.find({ _id: { $in: doc.members } }).toArray() : Promise.resolve([]),
+    djs.find({ members: _id }).sort({ nameKey: 1 }).toArray(),
+  ]);
+  const docs = await events
+    .find({ lineup: { $in: [_id, ...sets.map((x) => x._id)] } })
+    .sort({ date: 1, order: 1 })
+    .toArray();
+  return {
+    artist: toDJ(doc),
+    // In billing order.
+    members: (doc.members ?? []).flatMap((m) => members.filter((x) => x._id.equals(m)).map(toDJ)),
+    sets: sets.map(toDJ),
+    events: docs.map(toEvent),
+  };
 }
 
 /** One event, or null if it doesn't exist. */
@@ -82,13 +113,21 @@ export async function getEvent(id: string): Promise<PlannerEvent | null> {
   return doc ? toEvent(doc) : null;
 }
 
-/** How many events each DJ is on. */
+/** How many events each artist plays, b2b and b3b sets included. */
 export async function getDJEventCounts(): Promise<Record<string, number>> {
-  const { events } = await collections();
-  const rows = await events
-    .aggregate<{ _id: ObjectId; n: number }>([{ $unwind: "$lineup" }, { $group: { _id: "$lineup", n: { $sum: 1 } } }])
-    .toArray();
-  return Object.fromEntries(rows.map((r) => [r._id.toHexString(), r.n]));
+  const { events, djs } = await collections();
+  const [rows, sets] = await Promise.all([
+    events
+      .aggregate<{ _id: ObjectId; n: number }>([{ $unwind: "$lineup" }, { $group: { _id: "$lineup", n: { $sum: 1 } } }])
+      .toArray(),
+    djs.find({ "members.0": { $exists: true } }, { projection: { members: 1 } }).toArray(),
+  ]);
+  const counts: Record<string, number> = Object.fromEntries(rows.map((r) => [r._id.toHexString(), r.n]));
+  for (const set of sets) {
+    const n = counts[set._id.toHexString()] ?? 0;
+    for (const m of set.members ?? []) counts[m.toHexString()] = (counts[m.toHexString()] ?? 0) + n;
+  }
+  return counts;
 }
 
 /** Every community, A to Z. There are only ever a handful, so load them all. */
@@ -362,7 +401,7 @@ export async function getCalendarFeed(token: string) {
         .sort({ date: 1, order: 1 })
         .toArray()
     : [];
-  const djNames = new Map((await getDJs()).map((d) => [d.id, d.name]));
+  const byId = new Map((await getDJs()).map((d) => [d.id, d]));
   const ids = [...new Set(docs.flatMap((e) => (e.communityIds ?? []).map((c) => c.toHexString())))];
   const names = new Map(
     ids.length
@@ -385,7 +424,9 @@ export async function getCalendarFeed(token: string) {
       ticketUrl: e.ticketUrl ?? "",
       instagramUrl: e.instagramUrl ?? "",
       communities: (e.communityIds ?? []).map((c) => names.get(c.toHexString())).filter((n): n is string => !!n),
-      lineup: (e.lineup ?? []).map((d) => djNames.get(d.toHexString())).filter((n): n is string => !!n),
+      lineup: toActs((e.lineup ?? []).map((d) => d.toHexString()), byId).map((a) =>
+        actLabel(a.name, a.with.map((m) => m.name)),
+      ),
       eventStatus: e.status ?? "",
       pick: status.get(e._id.toHexString()) ?? "want",
     })),
@@ -394,7 +435,7 @@ export async function getCalendarFeed(token: string) {
 
 // ---------- single event ----------
 
-export type EventDetails = PlannerEvent & { communities: Community[]; djs: DJ[] };
+export type EventDetails = PlannerEvent & { communities: Community[]; djs: Act[] };
 
 /** One event with the communities that run it (and their parents), or null
  *  if it doesn't exist. */
@@ -409,7 +450,7 @@ export async function getEventDetails(id: string): Promise<EventDetails | null> 
   return {
     ...event,
     communities: all.filter((c) => event.communityIds.includes(c.id)),
-    djs: event.lineup.map((id) => byId.get(id)).filter((d): d is DJ => !!d),
+    djs: toActs(event.lineup, byId),
   };
 }
 
