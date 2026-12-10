@@ -44,7 +44,7 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
         <span className={`kbadge k-${artist.kind}`}>{ARTIST_KIND_LABEL[artist.kind]}</span>
       </div>
       {members.length > 1 && (
-        <p className="esub">
+        <p className="esub plain">
           {connector(members.length)} set:{" "}
           {members.map((m, i) => (
             <span key={m.id}>
@@ -55,7 +55,7 @@ async function Artist({ params }: Pick<PageProps<"/admin/artists/[id]">, "params
         </p>
       )}
       {sets.length > 0 && (
-        <p className="esub">
+        <p className="esub plain">
           Also plays back to back as{" "}
           {sets.map((x, i) => (
             <span key={x.id}>

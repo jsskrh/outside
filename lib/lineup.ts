@@ -44,9 +44,13 @@ export const connector = (n: number) => `b${n}b`;
 export const actName = (names: string[]) => names.join(` ${connector(names.length)} `);
 
 /** Whether a b2b or b3b set goes by a name of its own, rather than just
- *  "A b2b B". */
-export const hasNickname = (name: string, memberNames: string[]) =>
-  memberNames.length > 1 && communityKey(name) !== communityKey(actName(memberNames));
+ *  saying who's in it. "A b2b B b2b C", "A b3b B b3b C" and "C b3b A b3b B"
+ *  all just say who's in it. */
+export function hasNickname(name: string, memberNames: string[]): boolean {
+  if (memberNames.length < 2) return false;
+  const who = (names: string[]) => names.map(communityKey).sort().join("\n");
+  return who(splitAct(name)) !== who(memberNames);
+}
 
 /** How an act reads as plain text: "A b2b B", or "Nickname (A b2b B)". */
 export const actLabel = (name: string, memberNames: string[]) =>

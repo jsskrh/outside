@@ -694,6 +694,7 @@ select.kind option { color: #111; background: #fff; }
 /* one event's page */
 .esub { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; color: var(--mute); font-size: 14px; margin-top: 6px; }
 .esub .stag { margin-left: 6px; }
+.esub.plain { display: block; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 0 14px; align-items: start; }
 .flyercard .flyerfield { border-top: 0; padding-top: 0; }
 .flyercard .flyerfield .thumb { flex-basis: 100%; }
