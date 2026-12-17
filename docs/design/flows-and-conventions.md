@@ -14,10 +14,10 @@ Calendar, CalendarWho, FriendCalendar (+ Locked), DtCalendar. Google Calendar sy
 Followers, Following, remove follower, block, blocked list (Settings).
 
 ## Search
-One search for everything: SearchHome, SearchResults (tabs Events / People / Communities), SearchNone. Find people is folded in; a contacts-sync entry remains there.
+One search for everything: SearchHome, SearchResults (tabs Events / People / Communities; the Communities tab is post-launch), SearchNone. Find people is folded in; a contacts-sync entry remains there.
 
 ## Onboarding
-Mobile: Welcome > SignUp > OnbUsername > OnbInterests > Phone > Otp > ContactsAsk > OnbFriends / OnbFriendsEmpty > OnbPush > OnbInstall > Home. Desktop: DtSignUp > DtOnbUsername > DtOnbInterests > DtPhone > DtOtp > DtOnbFriends (explore) > DtOnbPush. Identity first; phone only right before contacts. Every Skip moves to the next step. Details: [onboarding spec](../specs/onboarding-contacts.md).
+Mobile: Welcome > SignUp > OnbUsername > OnbInterests > Phone > Otp > ContactsAsk > OnbFriends / OnbFriendsEmpty > OnbPush > OnbInstall > Home. Desktop: DtSignUp > DtOnbUsername > DtOnbInterests > DtPhone > DtOtp > DtOnbFriends (explore) > DtOnbPush. Identity first; phone only right before contacts. Every step but Code can be skipped, and Skip moves to the next step, except that skipping Phone also skips Code and contacts (mobile: OnbFriendsEmpty; desktop: DtOnbFriends). Details: [onboarding spec](../specs/onboarding-contacts.md).
 
 ## Settings
 Account, Privacy and contacts, Notifications (push, email), Blocked accounts, Cookies, Add to home screen, Log out, Delete account (30-day hold, type DELETE). Subtext removed. Username is editable in Edit profile.

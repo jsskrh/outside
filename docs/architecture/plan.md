@@ -6,12 +6,13 @@
 - `db()` runs about 19 `createIndex` calls and dozens of one-off seeds on every cold start.
 - Images are stored as Binary in Mongo and served by `/img/[id]`.
 - No tests, CI, rate limiting, monitoring, or `vercel.json`.
+- Already built (see [README.md](../../README.md)): Terms and Privacy pages, monthly and yearly recap with share image (`/recap`), `.ics` calendar feed (`/cal`), event pages with link previews (`/e/[id]`), community follow, search over events, venues and communities, home-screen manifest and icons, self-serve account deletion.
 
 ## Target stack
 | Concern | Recommendation |
 | --- | --- |
 | Database | Postgres, migrate early |
-| Auth | Better Auth (lean): Google + email, phone OTP |
+| Auth | Better Auth (lean): Google + email sign-up, phone OTP to verify and sign in |
 | Media | Cloudflare R2 with direct signed uploads and a custom media domain (decided) |
 | Video (post-launch) | Cloudflare Stream |
 | Jobs | Vercel Queues/Schedules behind an `enqueue()` wrapper |
@@ -28,7 +29,7 @@ Turnstile on auth, Argon2id password hashing, upload quarantine plus re-encode a
 Sign-up has one required, unticked "I agree to the Terms and Privacy Policy" checkbox. Analytics and marketing need a separate unticked opt-in (onboarding step "Your choices"); record consents; banner visible without scrolling; withdraw in Settings. Essential cookies need no consent. Draft copy needs legal review (Nigeria GAID 2025).
 
 ## Roadmap
-Launch is phases 0 to 4, each with a gate. Phase 5 (post-launch): Stories and video, Communities (pages, follow, alerts), search upgrade.
+Launch is phases 0 to 4, each with a gate. Phase 5 (post-launch): Stories and video, Communities (pages, join, alerts; follow already ships in v1), search upgrade.
 
 ## Open decisions
 Database, auth library, domain and Vercel plan, friends model and media privacy, video, moderation, region, age and legal. Only R2 and Vercel are decided. Unknown: Atlas tier and region, current user count.

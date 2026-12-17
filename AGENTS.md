@@ -20,8 +20,8 @@ Next.js 16 (App Router), Auth.js 5 (Google), MongoDB, hosted on Vercel. Code is 
 - No "Lagos" (or any city name) in app copy. Sample event and venue names may keep it.
 - Outside is not night-only: avoid "tonight", "night out", "nights" unless it is about a specific night event. Use "today", "plans", "outings".
 - No explainer or reassurance subtext; one essential line per screen element.
-- Stories and Communities are post-launch. Communities are curated by Outside: users can join, not create.
-- Auth: Google and email only (no Apple). Phone OTP is optional.
+- Stories and community pages are post-launch. Launch keeps v1's community follow and organiser tags. Communities are curated by Outside: users can follow and join, not create.
+- Auth: sign up with Google or email (no Apple). Adding a phone is optional; a verified number can also be used to sign in.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

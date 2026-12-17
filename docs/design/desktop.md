@@ -5,6 +5,6 @@
 - Search lives in the main column; sheets become centered modals over a dimmed page.
 - No Agenda/Month toggle (no Month view).
 - No sidebar on: auth boards, onboarding, legal, report, session, Wrapped, story, splash, share sheets, consent, upload checks.
-- Auth desktop: actions/form on the left, collage on the right. Google only (real Google logo).
+- Auth desktop: actions/form on the left, collage on the right. Same sign-in options as mobile: Google, email, and a verified phone (no Apple). Use the real Google logo.
 - No contacts or install steps on desktop (browsers cannot read contacts).
 - Share cards and Wrapped are mobile-first; desktop shows a viewer/dialog.

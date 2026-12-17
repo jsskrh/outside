@@ -6,23 +6,23 @@ Shared task board for agents and teammates. Claim a task by adding your name or 
 - [ ] Add CI (lint, typecheck, build) and basic tests ()
 - [ ] Decide DB (Postgres recommended) and migrate off Mongo-stored images ()
 - [ ] Move media to Cloudflare R2 with signed direct uploads ()
-- [ ] Auth: Google + email, phone OTP, username step ([docs/specs/onboarding-contacts.md](docs/specs/onboarding-contacts.md)) ()
+- [ ] Auth: Google + email sign-up, phone OTP to verify and sign in, username step ([docs/specs/onboarding-contacts.md](docs/specs/onboarding-contacts.md)) ()
 - [ ] Onboarding flow per canvas: username, interests, phone, code, contacts, friends, push, install ()
-- [ ] Unified search: Events / People / Communities tabs ()
+- [ ] Unified search: Events / People tabs (the Communities tab is post-launch) ()
 - [ ] Outside calendar with per-item visibility, followers/following, block ()
-- [ ] Share cards (event, profile) and monthly Wrapped ()
-- [ ] Consent banner, Terms/Privacy pages, consent records ([docs/design/consent-legal-brand.md](docs/design/consent-legal-brand.md)) ()
+- [ ] Share cards (event, profile) and monthly Wrapped, replacing v1's `/recap` ()
+- [ ] Consent banner and consent records; update v1's Terms/Privacy pages (`app/terms`, `app/privacy`) ([docs/design/consent-legal-brand.md](docs/design/consent-legal-brand.md)) ()
 - [ ] Rate limiting, Turnstile, upload checks, monitoring ()
-- [ ] Push notifications and event reminders; Google Calendar sync ()
+- [ ] Push notifications and event reminders; Google Calendar sync (v1 already has an `.ics` feed at `/cal/<token>.ics`) ()
 - [ ] Desktop layout: left sidebar, centred feed, right rail ()
 
 ## Post-launch
-- [ ] Communities (curated by Outside; join, follow, alerts)
+- [ ] Community pages (curated by Outside; join, alerts), the Communities search tab, and Join in desktop onboarding. Follow already ships in v1.
 - [ ] Stories and video (Cloudflare Stream)
 - [ ] Search upgrade
 
 ## Open decisions (owner decides)
-See the table at the end of [docs/architecture/plan.md](docs/architecture/plan.md). Decided so far: hosting on Vercel, object storage on Cloudflare R2, Google + email auth.
+See the table at the end of [docs/architecture/plan.md](docs/architecture/plan.md). Decided so far: hosting on Vercel, object storage on Cloudflare R2, Google + email sign-up with sign-in by verified phone too.
 
 ## Done
 - [x] Repo restructured for cross-agent work (AGENTS.md, CLAUDE.md, TASKS.md, docs/)

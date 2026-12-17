@@ -12,10 +12,10 @@
 
 ## Launch plan
 - Launch: core discovery, plans, friends, profiles, calendar, search, onboarding, share cards, Wrapped.
-- **Post-launch:** Stories and Communities. Communities are curated by Outside; users can join but cannot create them.
+- **Post-launch:** Stories and community pages (join, alerts, search tab). Launch keeps v1's community follow and organiser tags. Communities are curated by Outside; users can follow and join but cannot create them.
 
 ## Auth and identity
-Google and email sign-in (no Apple). Phone OTP is optional. Contacts are synced once, optionally, with an opt-out checkbox ("Let people find me through contacts", on by default). Phone verification gates contact matching. Username is chosen in onboarding and editable in Edit profile.
+Sign up with Google or email (no Apple). Adding a phone is optional; once verified, the number can also be used to sign in. Contacts are synced once, optionally, with an opt-out checkbox ("Let people find me through contacts", on by default). Phone verification gates contact matching. Username is chosen in onboarding and editable in Edit profile.
 
 ## Infra decisions
 Hosting on Vercel. Object storage on Cloudflare R2. See [architecture plan](../architecture/plan.md).

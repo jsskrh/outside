@@ -12,10 +12,10 @@ All copy is draft pending legal review.
 GuestCookiePrefs, CookieSettings, Legal (Terms, Privacy), Report and ReportPerson, UploadChecks, AuthChecks (Turnstile states), BrandAssets, InstallPrompt, InstallSteps (iPhone/Android), InstallNudge. Followers/blocking: BlockPerson, BlockedList.
 
 ## Brand (proposal, not yet approved)
-Mark = lime ring plus a dot outside it. Favicon = lime tile with dark mark. Theme colour `#0c0c10`. v1 has no app icons set up.
+Mark = lime ring plus a dot outside it. Favicon = lime tile with dark mark. Theme colour `#0c0c10`. v1 already has icons and a manifest (`app/icon.svg`, `app/apple-icon.png`, `public/icon-192.png`, `public/icon-512.png`, `app/manifest.ts`); the new mark replaces those files.
 
 ## Install
-"Add to Home Screen" is mobile web only: an onboarding step plus an in-site nudge for non-installed mobile users. "Not now" hides it for 30 days (proposal).
+"Add to Home Screen" is mobile web only: an onboarding step plus an in-site nudge for non-installed mobile users. "Not now" hides it for 30 days (proposal). v1 is already installable through `app/manifest.ts`; the step and the nudge are new.
 
 ## Not designable (see architecture plan)
 WAF and bot management, rate limiting, password hashing, upload scanning and re-encode, media domain.

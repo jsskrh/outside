@@ -8,7 +8,7 @@
 | Wrapped, share cards, badges | [design/wrapped-share-cards.md](design/wrapped-share-cards.md) | Building Wrapped, sharing, badges |
 | Desktop layout | [design/desktop.md](design/desktop.md) | Building desktop screens |
 | System states | [design/system-states.md](design/system-states.md) | Loading, errors, toasts, empties |
-| Communities | [design/communities.md](design/communities.md) | Post-launch communities |
+| Communities | [design/communities.md](design/communities.md) | Community follow (launch) and community pages (post-launch) |
 | Consent, legal, brand | [design/consent-legal-brand.md](design/consent-legal-brand.md) | Cookies, legal pages, trust and safety, icons, install |
 | Flows and conventions | [design/flows-and-conventions.md](design/flows-and-conventions.md) | Calendar, search, onboarding, outings, copy and UI standards |
 | Onboarding build spec | [specs/onboarding-contacts.md](specs/onboarding-contacts.md) | Building onboarding, OTP, contacts |
