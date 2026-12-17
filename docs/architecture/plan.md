@@ -2,8 +2,8 @@
 
 ## v1 audit (this repo)
 - Next 16.5.1, Auth.js 5 beta (Google, JWT 90 days), MongoDB.
-- All pages use `connection()`, so nothing is cached.
-- `db()` runs about 19 `createIndex` calls and dozens of one-off seeds on every cold start.
+- All data pages use `connection()`, so nothing is cached (`/privacy` and `/terms` are static).
+- Each cold start, `db()` runs 18 `createIndex` calls and about 58 `runOnce` marker lookups; the seeds themselves run once, guarded by `meta` markers.
 - Images are stored as Binary in Mongo and served by `/img/[id]`.
 - No tests, CI, rate limiting, monitoring, or `vercel.json`.
 - Already built (see [README.md](../../README.md)): Terms and Privacy pages, monthly and yearly recap with share image (`/recap`), `.ics` calendar feed (`/cal`), event pages with link previews (`/e/[id]`), community follow, search over events, venues and communities, home-screen manifest and icons, self-serve account deletion.
@@ -29,7 +29,19 @@ Turnstile on auth, Argon2id password hashing, upload quarantine plus re-encode a
 Sign-up has one required, unticked "I agree to the Terms and Privacy Policy" checkbox. Analytics and marketing need a separate unticked opt-in (onboarding step "Your choices"); record consents; banner visible without scrolling; withdraw in Settings. Essential cookies need no consent. Draft copy needs legal review (Nigeria GAID 2025).
 
 ## Roadmap
-Launch is phases 0 to 4, each with a gate. Phase 5 (post-launch): Stories and video, Communities (pages, join, alerts; follow already ships in v1), search upgrade.
+Launch scope is in the [product overview](../product/overview.md). Post-launch: Stories and video, Communities (pages, join, alerts; follow already ships in v1), search upgrade.
 
 ## Open decisions
-Database, auth library, domain and Vercel plan, friends model and media privacy, video, moderation, region, age and legal. Only R2 and Vercel are decided. Unknown: Atlas tier and region, current user count.
+| Topic | Status |
+| --- | --- |
+| Hosting | Decided: Vercel |
+| Object storage | Decided: Cloudflare R2 |
+| Sign-in methods | Decided: Google and email, verified phone can also sign in |
+| Database | Open (recommend Postgres) |
+| Auth library | Open (recommend Better Auth) |
+| Domain and Vercel plan | Open |
+| Friends model and media privacy | Open |
+| Video | Open (post-launch) |
+| Moderation, region, age and legal | Open |
+
+Unknown: Atlas tier and region, current user count.

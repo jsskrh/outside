@@ -4,7 +4,7 @@
 
 ## Direction
 - Social networking: follow people, share plans, see friends' calendars.
-- Personal outings: users log non-event plans (for example a lunch date) with visibility Public / Friends / Only me. They show on Plans, Profile, Discover and count in Wrapped.
+- Personal outings: users log non-event plans (for example a lunch date) with visibility Everyone / Followers / Friends (mutual) / Pick friends / Only me (default Friends). They show on Plans, Profile, Discover and count in Wrapped.
 - Monthly **Wrapped** share cards, event share card, profile share card.
 - Activity and notifications live behind the top-right icon, not in the home scroll.
 - **Outside calendar**: a person's events and times, easy for permitted people to see so friends can coordinate. Visibility is per item and per profile: Everyone / Followers / Friends (mutual) / Only me. Hidden items are not counted.

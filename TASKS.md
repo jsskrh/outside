@@ -2,7 +2,7 @@
 
 Shared task board for agents and teammates. Claim a task by adding your name or agent id in `(owner)`. Move it to Done when its PR merges. Specs live in `docs/`.
 
-## Launch (phases 0-4 in [docs/architecture/plan.md](docs/architecture/plan.md))
+## Launch (scope in [docs/product/overview.md](docs/product/overview.md))
 - [ ] Add CI (lint, typecheck, build) and basic tests ()
 - [ ] Decide DB (Postgres recommended) and migrate off Mongo-stored images ()
 - [ ] Move media to Cloudflare R2 with signed direct uploads ()
@@ -22,7 +22,7 @@ Shared task board for agents and teammates. Claim a task by adding your name or 
 - [ ] Search upgrade
 
 ## Open decisions (owner decides)
-See the table at the end of [docs/architecture/plan.md](docs/architecture/plan.md). Decided so far: hosting on Vercel, object storage on Cloudflare R2, Google + email sign-up with sign-in by verified phone too.
+See the table at the end of [docs/architecture/plan.md](docs/architecture/plan.md). Decided so far: hosting on Vercel, object storage on Cloudflare R2, and sign-in methods (Google and email, verified phone too). The auth library is still open.
 
 ## Done
 - [x] Repo restructured for cross-agent work (AGENTS.md, CLAUDE.md, TASKS.md, docs/)
