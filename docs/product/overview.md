@@ -1,0 +1,28 @@
+# Product overview
+
+**Outside** is a social events app: discover events (raves, parties, festivals, comedy, movies), plan outings with friends, and see who is going where. Dark theme, lime `#c6f432` accent, Syne + Inter.
+
+## Direction
+- Social networking: follow people, share plans, see friends' calendars.
+- Personal outings: users log non-event plans (for example a lunch date) with visibility Public / Friends / Only me. They show on Plans, Profile, Discover and count in Wrapped.
+- Monthly **Wrapped** share cards, event share card, profile share card.
+- Activity and notifications live behind the top-right icon, not in the home scroll.
+- **Outside calendar**: a person's events and times, easy for permitted people to see so friends can coordinate. Visibility is per item and per profile: Everyone / Followers / Friends (mutual) / Only me. Hidden items are not counted.
+- Push notifications as event reminders; Google Calendar sync; "What's new" square slot for announcements.
+
+## Launch plan
+- Launch: core discovery, plans, friends, profiles, calendar, search, onboarding, share cards, Wrapped.
+- **Post-launch:** Stories and Communities. Communities are curated by Outside; users can join but cannot create them.
+
+## Auth and identity
+Google and email sign-in (no Apple). Phone OTP is optional. Contacts are synced once, optionally, with an opt-out checkbox ("Let people find me through contacts", on by default). Phone verification gates contact matching. Username is chosen in onboarding and editable in Edit profile.
+
+## Infra decisions
+Hosting on Vercel. Object storage on Cloudflare R2. See [architecture plan](../architecture/plan.md).
+
+## Copy rules
+- Never mention "Lagos" (or a city) in app copy: headlines, helper text, onboarding, settings, splash. Sample event and venue names, and the +234 default, may stay.
+- Do not frame Outside as night-only. Avoid "tonight", "night out", "nights" unless about a specific night event. Use "today", "plans", "outings". Time-of-day chips (Morning to Late) are fine.
+- No explainer or reassurance subtext. One essential line.
+- No oversized distracting text, no plain-block alerts; tight one-line copy; carousels where fitting; nest sections into proper pages.
+- Event categories use a per-kind icon (keeping the category colour), not a colour dot.
