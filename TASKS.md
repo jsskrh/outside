@@ -10,10 +10,11 @@ Shared task board for agents and teammates. Claim a task by adding your name or 
 - [ ] Onboarding flow per canvas: username, interests, phone, code, contacts, friends, push, install ()
 - [ ] Unified search: Events / People tabs (the Communities tab is post-launch) ()
 - [ ] Outside calendar with per-item visibility, followers/following, block ()
+- [ ] Discover List / Calendar view toggle (v1 has the month grid in `app/Planner.tsx`; keep it as an option) ([docs/design/flows-and-conventions.md](docs/design/flows-and-conventions.md)) ()
 - [ ] Share cards (event, profile) and monthly Wrapped, replacing v1's `/recap` ()
 - [ ] Consent banner and consent records; update v1's Terms/Privacy pages (`app/terms`, `app/privacy`) ([docs/design/consent-legal-brand.md](docs/design/consent-legal-brand.md)) ()
 - [ ] Rate limiting, Turnstile, upload checks, monitoring ()
-- [ ] Push notifications and event reminders; Google Calendar sync (v1 already has an `.ics` feed at `/cal/<token>.ics`) ()
+- [ ] Push notifications and event reminders; Google Calendar sync (v1 already has an `.ics` feed at `/cal/<token>.ics`) Known bug: v1 Google Calendar sync is broken (reported by Seyi), see issue #3 ()
 - [ ] Desktop layout: left sidebar, centred feed, right rail ()
 
 ## Post-launch
