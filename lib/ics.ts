@@ -46,7 +46,7 @@ function lagosMoment(date: string, minutes: number): Date {
 
 /** Escapes text for an iCalendar value: backslash, semicolon, comma, newline. */
 function escapeText(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
 /** Lines may be at most 75 bytes; longer ones continue on the next line after

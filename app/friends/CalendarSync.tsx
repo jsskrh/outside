@@ -6,7 +6,13 @@ import { useState } from "react";
 export function CalendarSync({ feedUrl }: { feedUrl: string }) {
   const [copied, setCopied] = useState(false);
   const webcal = feedUrl.replace(/^https?:\/\//, "webcal://");
-  const google = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`;
+  const google = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`;
+
+  // Google's one-tap link can fail; its "From URL" page takes the pasted link.
+  function copyForGoogle() {
+    void copy();
+    window.open("https://calendar.google.com/calendar/u/0/r/settings/addbyurl", "_blank", "noopener,noreferrer");
+  }
 
   async function copy() {
     try {
@@ -26,6 +32,9 @@ export function CalendarSync({ feedUrl }: { feedUrl: string }) {
       <a className="pill" href={google} target="_blank" rel="noopener noreferrer">
         Add to Google Calendar ↗
       </a>
+      <button type="button" className="pill" onClick={copyForGoogle}>
+        Paste into Google ↗
+      </button>
       <button type="button" className="pill ghost" onClick={copy}>
         {copied ? "Copied ✓" : "Copy link"}
       </button>
