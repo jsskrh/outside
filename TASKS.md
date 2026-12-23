@@ -10,6 +10,7 @@ Shared task board for agents and teammates. Claim a task by adding your name or 
 - [ ] Onboarding flow per canvas: username, interests, phone, code, contacts, friends, push, install ()
 - [ ] Unified search: Events / People tabs (the Communities tab is post-launch) ()
 - [ ] Outside calendar with per-item visibility, followers/following, block ()
+- [ ] Private accounts by default: follow requests, approve/decline, locked profile ([docs/product/overview.md](docs/product/overview.md#privacy)) ()
 - [ ] Discover List / Calendar view toggle (v1 has the month grid in `app/Planner.tsx`; keep it as an option) ([docs/design/flows-and-conventions.md](docs/design/flows-and-conventions.md)) ()
 - [ ] Share cards (event, profile) and monthly Wrapped, replacing v1's `/recap` ()
 - [ ] Consent banner and consent records; update v1's Terms/Privacy pages (`app/terms`, `app/privacy`) ([docs/design/consent-legal-brand.md](docs/design/consent-legal-brand.md)) ()

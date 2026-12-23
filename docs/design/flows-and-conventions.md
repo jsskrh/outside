@@ -5,7 +5,7 @@
 - Discover: icon-only filters, category chips, square "What's new" button. Category dots are replaced by per-kind icons (colours kept).
 
 ## Outings
-Personal outings (not listed events): yellow `#ffd84d`; visibility uses the same options as calendar items: Everyone / Followers / Friends (mutual) / Pick friends / Only me (default Friends). Date picker: "Pick a date" chip; bottom sheet on mobile, popover on desktop. Friend picker: searchable multi-select with a summary row. User-submitted events show "In review" (dashed blue pill) on Plans and Profile, and "In review · only you" on Discover.
+Personal outings (not listed events): yellow `#ffd84d`; visibility uses the same options as calendar items: Everyone / Followers / Friends (mutual) / Pick friends / Only me (default Only me). Date picker: "Pick a date" chip; bottom sheet on mobile, popover on desktop. Friend picker: searchable multi-select with a summary row. User-submitted events show "In review" (dashed blue pill) on Plans and Profile, and "In review · only you" on Discover.
 
 ## Calendar
 Calendar, CalendarWho, FriendCalendar (+ Locked), DtCalendar. Google Calendar sync: GCalSync, AddToCalendar. Event page has reminder bell and calendar icons.
@@ -17,6 +17,9 @@ Discover has two views of the same events: **List** (default: a day strip and ca
 - Filters, "Friends going" and the month stay when you switch views. Months run from last month to the last event. Dots are used in phone cells because icons do not fit at that size; the list below uses the category icons.
 - Same toggle elsewhere: Your calendar and a friend's calendar (`Calendar` / `CalendarMonth`, `FriendCalendar` / `FriendCalendarMonth`, and the `Dt` versions) switch between the agenda List and a month grid of only that person's items (visibility pill on yours, "Both going" on a friend's). The locked friend calendar has no toggle. Guests get the same toggle on Discover (`GuestMain`, `GuestMainCalendar`, `DtGuestMain`, `DtGuestMainCalendar`): no saved states, Friends going is locked, stars ask to sign up. Loading skeletons show the toggle slot, and What's new has a Calendar view card.
 - Sample data on the boards mirrors the first version's December list. Build reference for the data and cell states: `app/Planner.tsx` (v1 "Calendar" view, `grid`, `.mcal`, `.mday`).
+
+## Private by default
+Accounts are private (rules: [product overview](../product/overview.md#privacy)). "Private account" is a checkbox, on by default, at the top of Privacy (`Privacy`, `DtPrivacy`). Follow buttons for people read Request, then Requested (communities keep Follow). Non-followers see `Private` / `DtPrivate` and `FriendCalendarLocked`. Requests show in Activity with Approve and Decline.
 
 ## Followers and blocking
 Followers, Following, remove follower, block, blocked list (Settings).

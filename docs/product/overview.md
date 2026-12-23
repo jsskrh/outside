@@ -4,11 +4,19 @@
 
 ## Direction
 - Social networking: follow people, share plans, see friends' calendars.
-- Personal outings: users log non-event plans (for example a lunch date) with visibility Everyone / Followers / Friends (mutual) / Pick friends / Only me (default Friends). They show on Plans, Profile, Discover and count in Wrapped.
+- Personal outings: users log non-event plans (for example a lunch date) with visibility Everyone / Followers / Friends (mutual) / Pick friends / Only me (default Only me). They show on Plans, Profile, Discover and count in Wrapped.
 - Monthly **Wrapped** share cards, event share card, profile share card.
 - Activity and notifications live behind the top-right icon on mobile and in the left sidebar on desktop, not in the home scroll.
 - **Outside calendar**: a person's events and times, easy for permitted people to see so friends can coordinate. Visibility is per item and per profile: Everyone / Followers / Friends (mutual) / Only me. Hidden items are not counted.
 - Push notifications as event reminders; Google Calendar sync; "What's new" square slot for announcements.
+
+## Privacy
+Private by default.
+- Every account starts private: only followers the person approves see their page and calendar. Following sends a request. It can be turned off in Privacy.
+- While an account is private, **Everyone** reaches approved followers only, and it is not offered for the calendar.
+- Outings and checklists start as **Only me**; the owner opens each one up.
+- Events you are going to start as **Friends** (mutual, approved), so friends can still coordinate.
+- Events submitted to Discover are public once approved.
 
 ## Launch plan
 - Launch: core discovery, plans, friends, profiles, calendar, search, onboarding, share cards, Wrapped.
