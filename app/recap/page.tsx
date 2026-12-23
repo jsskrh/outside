@@ -1,3 +1,4 @@
+import { AppNav } from "@/components/AppNav";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -17,14 +18,14 @@ const MONTH_LETTERS = "JFMAMJJASOND";
 
 export default function RecapPage({ searchParams }: PageProps<"/recap">) {
   return (
-    <main className="page recap">
-      <Link className="back" href="/">
-        ← Back to calendar
-      </Link>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
-        <Recap searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <>
+      <AppNav current="recap" />
+      <main className="page recap">
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Recap searchParams={searchParams} />
+        </Suspense>
+      </main>
+    </>
   );
 }
 

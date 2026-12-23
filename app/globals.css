@@ -329,6 +329,38 @@ body:has(> .appnav) .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
 .railcard { border-radius: 16px; color: var(--tix); }
 
 
+/* ---------- event page ---------- */
+.eventpage > .iconbtn { margin-bottom: 14px; }
+.eventpage .eflyer img { border-radius: 22px; }
+.kindchip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; margin-bottom: 10px;
+  font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--k);
+  background: color-mix(in srgb, var(--k) 14%, transparent);
+}
+.facts { list-style: none; display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
+.facts li { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); font-weight: 600; }
+.facts svg { flex: none; color: var(--mute); }
+.facts small { display: block; font-size: 13px; font-weight: 400; color: var(--mute); }
+.etabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; }
+.etabs input { position: absolute; opacity: 0; pointer-events: none; }
+.etabs label { padding: 12px; text-align: center; font-weight: 700; font-size: 14px; color: var(--mute); border-bottom: 2px solid var(--line); cursor: pointer; }
+.etabs input:checked + label { color: var(--txt); border-color: var(--tix); }
+.etabs input:focus-visible + label { outline: 2px solid var(--tix); }
+.etabs > ul, .etabs > div { grid-column: 1 / -1; grid-row: 2; }
+.etabs > .pane-going { margin-top: 8px; }
+.etabs:has(#tab-going:checked) > .pane-info, .etabs:has(#tab-info:checked) > .pane-going { display: none; }
+
+/* ---------- loading and error states ---------- */
+.skel { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.skel i { display: block; border-radius: 18px; background: var(--card) linear-gradient(100deg, transparent 30%, var(--card2) 50%, transparent 70%) 0 0 / 250% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .skel i { animation: shimmer 1.4s linear infinite; }
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.state { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 18vh 0 0; text-align: center; }
+.state > svg { color: var(--mute); }
+.state h1 { font-size: 26px; }
+
 /* ---------- sheet + toast ---------- */
 .sheet { position: fixed; inset: 0; background: rgba(0, 0, 0, .6); display: flex; align-items: flex-end; justify-content: center; z-index: 9; }
 .sheet .box { background: var(--card); border: 1px solid var(--line); width: 100%; max-width: 440px; border-radius: 18px 18px 0 0; padding: 20px 16px calc(24px + env(safe-area-inset-bottom)); }

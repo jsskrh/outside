@@ -1,3 +1,4 @@
+import { AppNav } from "@/components/AppNav";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -30,15 +31,15 @@ export const metadata: Metadata = { title: "Friends · Outside" };
 
 export default function FriendsPage() {
   return (
-    <main className="page">
-      <Link className="back" href="/">
-        ← Back to calendar
-      </Link>
-      <h1>Friends</h1>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
-        <Friends />
-      </Suspense>
-    </main>
+    <>
+      <AppNav current="friends" />
+      <main className="page">
+        <h1>Friends</h1>
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Friends />
+        </Suspense>
+      </main>
+    </>
   );
 }
 
