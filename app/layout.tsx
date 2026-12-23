@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], weight: ["400", "600", "700"] });
 const syne = Syne({ variable: "--font-syne", subsets: ["latin"], weight: ["700", "800"] });
 
-const description = "Plan which raves you're going to and see where your friends are outside.";
+const description = "Find events, make plans and see where your friends are going.";
 
 // Share previews need full URLs. Vercel sets this to the site's main address.
 const site = process.env.VERCEL_PROJECT_PRODUCTION_URL

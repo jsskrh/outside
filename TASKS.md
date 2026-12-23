@@ -3,19 +3,19 @@
 Shared task board for agents and teammates. Claim a task by adding your name or agent id in `(owner)`. Move it to Done when its PR merges. Specs live in `docs/`.
 
 ## Launch (scope in [docs/product/overview.md](docs/product/overview.md))
-- [ ] Add CI (lint, typecheck, build) and basic tests ()
+- [ ] Add CI (lint, typecheck, build) and basic tests (Mevhare)
 - [ ] Decide DB (Postgres recommended) and migrate off Mongo-stored images ()
 - [ ] Move media to Cloudflare R2 with signed direct uploads ()
 - [ ] Auth: Google + email sign-up, phone OTP to verify and sign in, username step ([docs/specs/onboarding-contacts.md](docs/specs/onboarding-contacts.md)) ()
 - [ ] Onboarding flow per canvas: username, interests, phone, code, contacts, friends, push, install ()
 - [ ] Unified search: Events / People tabs (the Communities tab is post-launch) ()
 - [ ] Outside calendar with per-item visibility, followers/following, block ()
-- [ ] Discover List / Calendar view toggle (v1 has the month grid in `app/Planner.tsx`; keep it as an option) ([docs/design/flows-and-conventions.md](docs/design/flows-and-conventions.md)) ()
-- [ ] Share cards (event, profile) and monthly Wrapped, replacing v1's `/recap` ()
+- [ ] Discover List / Calendar view toggle (v1 has the month grid in `app/Planner.tsx`; keep it as an option) ([docs/design/flows-and-conventions.md](docs/design/flows-and-conventions.md)) (Mevhare)
+- [ ] Share cards (event, profile) and monthly Wrapped, replacing v1's `/recap` (Mevhare)
 - [ ] Consent banner and consent records; update v1's Terms/Privacy pages (`app/terms`, `app/privacy`) ([docs/design/consent-legal-brand.md](docs/design/consent-legal-brand.md)) ()
 - [ ] Rate limiting, Turnstile, upload checks, monitoring ()
-- [ ] Push notifications and event reminders; Google Calendar sync (v1 already has an `.ics` feed at `/cal/<token>.ics`) Known bug: v1 Google Calendar sync is broken (reported by Seyi), see issue #3 ()
-- [ ] Desktop layout: left sidebar, centred feed, right rail ()
+- [ ] Push notifications and event reminders; Google Calendar sync (v1 already has an `.ics` feed at `/cal/<token>.ics`) Known bug: v1 Google Calendar sync is broken (reported by Seyi), see issue #3 (Mevhare)
+- [ ] Desktop layout: left sidebar, centred feed, right rail (Mevhare)
 
 ## Post-launch
 - [ ] Community pages (curated by Outside; join, alerts), the Communities search tab, and Join in desktop onboarding. Follow already ships in v1.

@@ -404,9 +404,7 @@ body:has(> .appnav) .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
 .seg button.on.want { background: var(--want); color: #111; }
 .seg button.on.ticket { background: var(--tix); color: #111; }
 /* single event page */
-.eventpage .brand { margin: 0 0 20px; display: inline-block; }
 .eventpage h1 { font-size: clamp(28px, 7vw, 40px); margin-top: 2px; }
-.eventpage .dwhen { font-size: 15px; }
 .eflyer { display: block; margin-bottom: 18px; }
 .eflyer img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; border-radius: 14px; background: #000; }
 .dfoot { display: flex; gap: 8px; margin-top: 20px; }
