@@ -17,7 +17,7 @@ Friends only: nothing about a person is public, and everything starts at **Only 
 - The close friends list is private; nobody is told whether they are on it.
 - Plans (events you are going to, outings, checklists) start at Only me. The app pre-selects your last choice for the next one.
 - Someone who is not your friend sees your name, username, photo and Add friend, nothing else.
-- Event pages show a going count; names appear only for friends who share that plan with you. Guests see counts only.
+- Event pages show a going count, hidden when it is under 5; names appear only for friends who share that plan with you. Guests see counts only.
 - Mission photos follow the event's audience.
 - Share cards are sent only by their owner, with a warning when the event has not happened yet.
 - Contact discovery is off until switched on.
@@ -28,9 +28,6 @@ Friends only: nothing about a person is public, and everything starts at **Only 
 - Every existing plan and calendar becomes Only me; nothing gets wider automatically.
 - People who follow each other become Friends. One-way follows, including those gained from a share link, are dropped.
 - Close friends starts empty and contact discovery resets to off.
-
-### Still to decide
-- Hide very small going counts (proposed: show no number under 5), since a small count can identify someone.
 
 ## Launch plan
 - Launch: core discovery, plans, friends, profiles, calendar, search, onboarding, share cards, Wrapped.
