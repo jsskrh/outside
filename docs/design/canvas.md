@@ -1,6 +1,6 @@
 # Design canvas
 
-Source of truth for UI: **Outside: front page redesign** (artifact id `7080f55e-ed36-48b6-a20b-f0f847928ecb`): <https://claude.ai/artifact/EtmB8iF6QnZwE3G6jNyD5c>. It is shared with named people, not public (the repo owner has been invited); ask the design owner for access. The canvas is not copied into this repo: until you have access, rely on `docs/design/` and `docs/specs/`, and ask before deviating from them. ~229 boards, mobile (360-390 wide) and desktop (1440, `Dt*` prefix).
+Source of truth for UI: **Outside: front page redesign** (artifact id `7080f55e-ed36-48b6-a20b-f0f847928ecb`): <https://claude.ai/artifact/EtmB8iF6QnZwE3G6jNyD5c>. It is shared with named people, not public (the repo owner has been invited); ask the design owner for access. The canvas is not copied into this repo: until you have access, rely on `docs/design/` and `docs/specs/`, and ask before deviating from them. ~233 boards, mobile (360-390 wide) and desktop (1440, `Dt*` prefix).
 
 ## Organization rule
 The canvas must always be organized. Every board belongs to a labeled section, in a consistent grid with even spacing; mobile and desktop versions of one flow are grouped and aligned; no stray or overlapping boards; notes sit with their section. Whoever adds a board places it in its section and keeps the layout tidy in the same publish.
