@@ -8,10 +8,11 @@
 - Monthly **Wrapped** share cards, event share card, profile share card.
 - Activity and notifications live behind the top-right icon on mobile and in the left sidebar on desktop, not in the home scroll.
 - **Outside calendar**: a person's events and times, easy for permitted people to see so friends can coordinate. Visibility is per item and per profile: Everyone / Followers / Friends (mutual) / Only me. Hidden items are not counted.
+- **Photo missions**: going to an event gets you a random set of photos to take once it starts; friends get different ones ([spec](../specs/photo-missions.md)).
 - Push notifications as event reminders; Google Calendar sync; "What's new" square slot for announcements.
 
 ## Launch plan
-- Launch: core discovery, plans, friends, profiles, calendar, search, onboarding, share cards, Wrapped.
+- Launch: core discovery, plans, friends, profiles, calendar, search, onboarding, share cards, Wrapped, photo missions.
 - **Post-launch:** Stories and community pages (join, alerts, search tab). Launch keeps v1's community follow and organiser tags. Communities are curated by Outside; users can follow and join but cannot create them.
 
 ## Auth and identity

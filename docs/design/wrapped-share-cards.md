@@ -7,3 +7,4 @@
 - Story cards loop an 8s cycle with a long hold; in-app progress bars on top are not part of the shared image. Count-up uses `@property --n` + `counter()`.
 - Desktop viewer imports the six cards with `next="none"` (hides tap-to-advance and close).
 - **Badges:** shape = kind (ticket stub for out count, hexagon rave, bubble comedy, burst festival, sticker lists, wristband time/place, patch crew, stamp own outings); material = level (I sticker, II enamel silver rim, III gold foil with shine). Out count is a ladder of stubs 5/10/25. Art uses inline SVG `<symbol>` + `<use>`.
+- **Mission badges** (instant print shape): On It, DJ Spotter, Wild One. Counts and levels: [photo missions](../specs/photo-missions.md). Mission share card: `ShareMission`; Wrapped card: `WrappedMissions`.

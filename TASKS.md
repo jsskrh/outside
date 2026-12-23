@@ -6,6 +6,7 @@ Shared task board for agents and teammates. Claim a task by adding your name or 
 - [ ] Add CI (lint, typecheck, build) and basic tests ()
 - [ ] Decide DB (Postgres recommended) and migrate off Mongo-stored images ()
 - [ ] Move media to Cloudflare R2 with signed direct uploads ()
+- [ ] Photo missions: assignment, camera, friends view, moderation, mission badges; needs R2 and push ([docs/specs/photo-missions.md](docs/specs/photo-missions.md)) ()
 - [ ] Auth: Google + email sign-up, phone OTP to verify and sign in, username step ([docs/specs/onboarding-contacts.md](docs/specs/onboarding-contacts.md)) ()
 - [ ] Onboarding flow per canvas: username, interests, phone, code, contacts, friends, push, install ()
 - [ ] Unified search: Events / People tabs (the Communities tab is post-launch) ()
