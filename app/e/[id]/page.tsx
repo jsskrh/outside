@@ -6,7 +6,7 @@ import { signInWithGoogle } from "@/app/actions";
 import { AppNav } from "@/components/AppNav";
 import { Avatar } from "@/components/Avatar";
 import { Glyph, TypeIcon } from "@/components/icons";
-import { ShareEvent } from "@/components/ShareEvent";
+import { ShareCardButton, ShareEvent } from "@/components/ShareEvent";
 import { Lineup } from "@/components/Lineup";
 import { SignInNote } from "@/components/SignInNote";
 import { getEventDetails, getFriendsGoing, type EventDetails } from "@/lib/data";
@@ -188,6 +188,7 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
           {me ? "Open in my calendar" : "See it in the calendar"}
         </Link>
         <ShareEvent eventId={e.id} title={e.name} text={`${e.name} · ${formatDay(e.date)}`} className="pill big" />
+        <ShareCardButton eventId={e.id} className="pill big" />
       </div>
 
       {!me && (
