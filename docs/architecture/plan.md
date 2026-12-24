@@ -44,4 +44,13 @@ Launch scope is in the [product overview](../product/overview.md). Post-launch: 
 | Video | Open (post-launch) |
 | Moderation, region, age and legal | Open |
 
+### Questions for Jesse
+Related: [PR 5](https://github.com/jsskrh/outside/pull/5) (redesign), [PR 6](https://github.com/jsskrh/outside/pull/6) (friends-only privacy), [PR 7](https://github.com/jsskrh/outside/pull/7) (photo missions).
+
+| Question | Options | Recommendation |
+| --- | --- | --- |
+| What happens to existing accounts' plans and follows when friends-only privacy ships? | A: all plans become Only me, mutual follows become Friends, one-way follows are dropped. B: plans become Only me, every follow becomes a friend request. C: keep current settings until each person chooses. | A: nothing gets wider without someone choosing it |
+| Who can open a shared calendar link in the current app, and when does that change? | A: only people the owner approves, in its own PR now. B: pause link sharing until friends ship. C: no change until friends ship. | A, ahead of the redesign |
+| Who reviews reported mission photos? | A: Jesse. B: Afe. C: one as owner, the other as backup. | C: reports never wait on one person |
+
 Unknown: Atlas tier and region, current user count.
