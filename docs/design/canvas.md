@@ -7,7 +7,7 @@ The canvas must always be organized. Every board belongs to a labeled section, i
 
 ## Sections
 1. Discover and core app
-2. Event and social (calendar, followers and blocking, reminders, other people and outings, photo missions)
+2. Event and social (calendar, followers and blocking, reminders, other people and outings, missions)
 3. Add flows (pickers)
 4. Accounts and onboarding
 5. Settings and privacy
