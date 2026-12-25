@@ -47,7 +47,7 @@ async function Share({ params }: Pick<PageProps<"/s/[token]">, "params">) {
         <h1>Link expired</h1>
         <p className="muted">This share link doesn&rsquo;t work anymore. Ask your friend to send you a new one.</p>
         <div className="actions">
-          <Link className="pill" href="/">
+          <Link className="pill" href="/discover">
             Go to the calendar
           </Link>
         </div>
@@ -88,7 +88,7 @@ async function Share({ params }: Pick<PageProps<"/s/[token]">, "params">) {
           <Link className="pill pri" href="/friends">
             Manage sharing
           </Link>
-          <Link className="pill" href="/">
+          <Link className="pill" href="/discover">
             Back to calendar
           </Link>
         </div>
@@ -109,7 +109,7 @@ async function Share({ params }: Pick<PageProps<"/s/[token]">, "params">) {
         You can now see {first}&rsquo;s picks. They show up on your calendar wherever {first} is going.
       </p>
       <div className="actions">
-        <Link className="pill pri big" href={`/?view=${owner.id}`}>
+        <Link className="pill pri big" href={`/discover?view=${owner.id}`}>
           Open {first}&rsquo;s calendar
         </Link>
       </div>

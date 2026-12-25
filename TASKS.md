@@ -16,6 +16,7 @@ Shared task board for agents and teammates. Claim a task by adding your name or 
 - [ ] Rate limiting, Turnstile, upload checks, monitoring ()
 - [ ] Push notifications and event reminders; Google Calendar sync (v1 already has an `.ics` feed at `/cal/<token>.ics`) Known bug: v1 Google Calendar sync is broken (reported by Seyi), see issue #3 (Mevhare)
 - [ ] Desktop layout: left sidebar, centred feed, right rail (Mevhare)
+- [ ] Landing page for signed-out visitors at `/`, with Discover at `/discover` ([docs/design/landing-page.md](docs/design/landing-page.md)) (Mevhare)
 
 ## Post-launch
 - [ ] Community pages (curated by Outside; join, alerts), the Communities search tab, and Join in desktop onboarding. Follow already ships in v1.

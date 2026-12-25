@@ -147,7 +147,7 @@ async function Friends() {
                   {p.name}
                   <small>{p.sharesBack ? "Can see yours too" : "Can't see yours"}</small>
                 </span>
-                <Link className="pill" href={`/?view=${p.id}`}>
+                <Link className="pill" href={`/discover?view=${p.id}`}>
                   View
                 </Link>
                 {!p.sharesBack && (

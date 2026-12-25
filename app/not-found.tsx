@@ -9,7 +9,7 @@ export default function NotFound() {
     <main className="page state">
       <Glyph name="compass" size={40} />
       <h1>This page isn’t here</h1>
-      <Link className="pill pri big" href="/">
+      <Link className="pill pri big" href="/discover">
         Back to Discover
       </Link>
     </main>

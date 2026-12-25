@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
-  const site = new URL("/", request.url).toString();
+  const site = new URL("/discover", request.url).toString();
   const body = buildCalendar({ name: `Outside · ${firstName(feed.name)}`, siteUrl: site, items: feed.items });
   return new Response(body, {
     headers: {

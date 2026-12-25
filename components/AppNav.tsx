@@ -4,7 +4,7 @@ import { Glyph } from "@/components/icons";
 export type NavPage = "discover" | "friends" | "suggest" | "recap";
 
 const LINKS = [
-  { page: "discover", href: "/", label: "Discover", icon: "compass" },
+  { page: "discover", href: "/discover", label: "Discover", icon: "compass" },
   { page: "friends", href: "/friends", label: "Friends", icon: "friends" },
   { page: "suggest", href: "/suggest", label: "Suggest", icon: "plus" },
   { page: "recap", href: "/recap", label: "Recap", icon: "recap" },
@@ -14,7 +14,7 @@ const LINKS = [
 export function AppNav({ current }: { current?: NavPage }) {
   return (
     <nav className="appnav" aria-label="Main">
-      <Link className="brand" href="/">
+      <Link className="brand" href="/discover">
         Outside<em>.</em>
       </Link>
       {LINKS.map((l) => (

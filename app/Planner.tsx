@@ -48,9 +48,13 @@ import {
 type Me = Person & { isAdmin: boolean; waiting: number; follows: Follow[] };
 type Filter = "all" | "going" | "ticket" | "need" | "friends";
 type View = "list" | "grid"; // grid is the calendar
-type SignInReason = "save" | "share" | "follow";
+type SignInReason = "start" | "save" | "share" | "follow";
 
 const SIGN_IN_COPY: Record<SignInReason, { title: string; body: string }> = {
+  start: {
+    title: "Sign in to Outside",
+    body: "New here? Signing in with Google creates your account, free.",
+  },
   save: {
     title: "Sign in to save your picks",
     body: "Mark what you want to go to and what you\u2019ve got tickets for. Your picks are saved to your account, so they\u2019re there on any device.",
@@ -85,6 +89,8 @@ export default function Planner({
   initialViewing,
   initialToast,
   initialEvent,
+  initialType,
+  initialSignIn,
 }: {
   events: PlannerEvent[];
   communities: Community[];
@@ -97,6 +103,8 @@ export default function Planner({
   initialViewing: string | null;
   initialToast: string | null;
   initialEvent: string | null;
+  initialType: EventType | null;
+  initialSignIn: boolean;
 }) {
   const router = useRouter();
   const [picks, setPicks] = useState<Picks>(initialPicks);
@@ -107,7 +115,7 @@ export default function Planner({
   const [follows, setFollows] = useState<Follow[]>(me?.follows ?? []);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<EventType | null>(null);
+  const [typeFilter, setTypeFilter] = useState<EventType | null>(initialType);
   const [view, setView] = useState<View>("list");
   const [viewingId, setViewingId] = useState<string | null>(initialViewing);
   const thisMonth = monthKey(today);
@@ -115,7 +123,7 @@ export default function Planner({
   const opening = initialEvent ? events.find((e) => e.id === initialEvent) : undefined;
   const [month, setMonth] = useState(opening ? monthKey(opening.date) : thisMonth);
   const [pickedDay, setPickedDay] = useState<string | null>(opening?.date ?? null);
-  const [askSignIn, setAskSignIn] = useState<SignInReason | null>(null);
+  const [askSignIn, setAskSignIn] = useState<SignInReason | null>(initialSignIn ? "start" : null);
   const [detailsId, setDetailsId] = useState<string | null>(opening?.id ?? null);
   const [toast, setToast] = useState<string | null>(initialToast);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -415,7 +423,7 @@ export default function Planner({
   function switchTo(id: string | null) {
     setViewingId(id);
     if (id && filter === "friends") setFilter("all");
-    window.history.replaceState(null, "", id ? `/?view=${id}` : "/");
+    window.history.replaceState(null, "", id ? `/discover?view=${id}` : "/discover");
   }
 
   const runBy = (e: PlannerEvent) =>
@@ -510,7 +518,7 @@ export default function Planner({
       <main className="page discover">
         <div className="feed">
           <header className="apphead">
-            <Link className="brand" href="/">
+            <Link className="brand" href="/discover">
               Outside<em>.</em>
             </Link>
             <div className="who">
@@ -541,7 +549,7 @@ export default function Planner({
                     Share
                   </button>
                   <form action={signInWithGoogle}>
-                    <input type="hidden" name="redirectTo" value="/" />
+                    <input type="hidden" name="redirectTo" value="/discover" />
                     <button className="pill pri">Sign in</button>
                   </form>
                 </>
@@ -1069,7 +1077,7 @@ export default function Planner({
                 Not now
               </button>
               <form action={signInWithGoogle}>
-                <input type="hidden" name="redirectTo" value={askSignIn === "share" ? "/friends" : "/"} />
+                <input type="hidden" name="redirectTo" value={askSignIn === "share" ? "/friends" : "/discover"} />
                 <button className="pri">Sign in with Google</button>
               </form>
             </div>

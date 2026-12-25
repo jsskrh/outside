@@ -50,7 +50,7 @@ export default function EventPage({ params }: PageProps<"/e/[id]">) {
     <>
       <AppNav />
       <main className="page eventpage">
-        <Link className="iconbtn" href="/" aria-label="Back to Discover">
+        <Link className="iconbtn" href="/discover" aria-label="Back to Discover">
           <Glyph name="prev" width={2.4} />
         </Link>
         <Suspense fallback={<EventSkeleton />}>
@@ -70,7 +70,7 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
       <section className="center">
         <h1>Not on Outside anymore</h1>
         <div className="actions">
-          <Link className="pill pri big" href="/">
+          <Link className="pill pri big" href="/discover">
             Back to Discover
           </Link>
         </div>
@@ -80,7 +80,7 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
   const friends = me ? await getFriendsGoing(me, e.id) : [];
   const ticket = safeUrl(e.ticketUrl);
   const insta = safeUrl(e.instagramUrl);
-  const open = `/?e=${e.id}`;
+  const open = `/discover?e=${e.id}`;
 
   const info = (
     <>

@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Outside",
     short_name: "Outside",
     description: "Plan which raves you're going to and see where your friends are outside.",
-    start_url: "/",
+    start_url: "/discover",
     display: "standalone",
     background_color: "#0c0c10",
     theme_color: "#0c0c10",
