@@ -3,8 +3,10 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
+import { AppNav } from "@/components/AppNav";
 import { Avatar } from "@/components/Avatar";
-import { ShareEvent } from "@/components/ShareEvent";
+import { Glyph, TypeIcon } from "@/components/icons";
+import { ShareCardButton, ShareEvent } from "@/components/ShareEvent";
 import { Lineup } from "@/components/Lineup";
 import { SignInNote } from "@/components/SignInNote";
 import { getEventDetails, getFriendsGoing, type EventDetails } from "@/lib/data";
@@ -45,14 +47,17 @@ export async function generateMetadata({ params }: PageProps<"/e/[id]">): Promis
 
 export default function EventPage({ params }: PageProps<"/e/[id]">) {
   return (
-    <main className="page eventpage">
-      <Link className="brand" href="/">
-        Outside<em>.</em>
-      </Link>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
-        <Event params={params} />
-      </Suspense>
-    </main>
+    <>
+      <AppNav />
+      <main className="page eventpage">
+        <Link className="iconbtn" href="/" aria-label="Back to Discover">
+          <Glyph name="prev" width={2.4} />
+        </Link>
+        <Suspense fallback={<EventSkeleton />}>
+          <Event params={params} />
+        </Suspense>
+      </main>
+    </>
   );
 }
 
@@ -64,10 +69,9 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
     return (
       <section className="center">
         <h1>Not on Outside anymore</h1>
-        <p className="muted">This event was removed. Have a look at what else is coming up.</p>
         <div className="actions">
           <Link className="pill pri big" href="/">
-            See the calendar
+            Back to Discover
           </Link>
         </div>
       </section>
@@ -78,6 +82,33 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
   const insta = safeUrl(e.instagramUrl);
   const open = `/?e=${e.id}`;
 
+  const info = (
+    <>
+        <Lineup artists={e.djs} />
+
+        {e.communities.length > 0 && (
+          <section className="dsec">
+            <h5>Run by</h5>
+            <ul className="dlist">
+              {e.communities.map((c) => {
+                const ig = safeUrl(c.instagramUrl);
+                return (
+                  <li key={c.id}>
+                    <span className="nm">{c.name}</span>
+                    {ig && (
+                      <a className="pill" href={ig} {...ext}>
+                        {instagramHandle(ig) ?? "Instagram"} ↗
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+    </>
+  );
+
   return (
     <article>
       {e.flyer && (
@@ -86,9 +117,25 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
           <img src={e.flyer.url} alt={`Flyer for ${e.name}`} width={e.flyer.width} height={e.flyer.height} />
         </a>
       )}
-      <p className={`dtype t-${e.type}`}>{TYPE_LABEL[e.type]}</p>
+      <p className={`kindchip t-${e.type}`}>
+        <TypeIcon type={e.type} size={14} /> {TYPE_LABEL[e.type]}
+      </p>
       <h1>{e.name}</h1>
-      <p className="dwhen">{when(e)}</p>
+      <ul className="facts">
+        <li>
+          <Glyph name="calendar" />
+          <span>
+            {formatDay(e.date, e.date.slice(0, 4) !== todayISO().slice(0, 4))}
+            {e.startTime && <small>{formatTimeRange(e.startTime, e.endTime)}</small>}
+          </span>
+        </li>
+        {e.venue && (
+          <li>
+            <Glyph name="pin" />
+            <span>{e.venue}</span>
+          </li>
+        )}
+      </ul>
       {e.status && (
         <p className={`dstatus st-${e.status}`}>
           {e.status === "cancelled"
@@ -112,33 +159,14 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
         </div>
       )}
 
-      <Lineup artists={e.djs} />
-
-      {e.communities.length > 0 && (
-        <section className="dsec">
-          <h5>Run by</h5>
-          <ul className="dlist">
-            {e.communities.map((c) => {
-              const ig = safeUrl(c.instagramUrl);
-              return (
-                <li key={c.id}>
-                  <span className="nm">{c.name}</span>
-                  {ig && (
-                    <a className="pill" href={ig} {...ext}>
-                      {instagramHandle(ig) ?? "Instagram"} ↗
-                    </a>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {friends.length > 0 && (
-        <section className="dsec">
-          <h5>{e.date < todayISO() ? "Friends who were going" : "Friends going"}</h5>
-          <ul className="dlist">
+      {friends.length > 0 ? (
+        // Radios, so the tabs work without any script.
+        <div className="etabs">
+          <input type="radio" name="etab" id="tab-going" defaultChecked />
+          <label htmlFor="tab-going">{e.date < todayISO() ? "Went" : "Going"} · {friends.length}</label>
+          <input type="radio" name="etab" id="tab-info" />
+          <label htmlFor="tab-info">Info</label>
+          <ul className="dlist pane-going">
             {friends.map((f) => (
               <li key={f.id}>
                 <Avatar person={f} size="lg" />
@@ -147,7 +175,12 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
               </li>
             ))}
           </ul>
-        </section>
+          <div className="pane-info">
+            {info}
+          </div>
+        </div>
+      ) : (
+        info
       )}
 
       <div className="actions" style={{ marginTop: 22 }}>
@@ -155,6 +188,7 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
           {me ? "Open in my calendar" : "See it in the calendar"}
         </Link>
         <ShareEvent eventId={e.id} title={e.name} text={`${e.name} · ${formatDay(e.date)}`} className="pill big" />
+        <ShareCardButton eventId={e.id} className="pill big" />
       </div>
 
       {!me && (
@@ -172,5 +206,16 @@ async function Event({ params }: Pick<PageProps<"/e/[id]">, "params">) {
         </section>
       )}
     </article>
+  );
+}
+
+function EventSkeleton() {
+  return (
+    <div className="skel" aria-busy="true" aria-label="Loading">
+      <i style={{ height: 260 }} />
+      <i style={{ height: 34, width: "70%" }} />
+      <i style={{ height: 20, width: "45%" }} />
+      <i style={{ height: 48 }} />
+    </div>
   );
 }

@@ -1,5 +1,5 @@
+import { AppNav } from "@/components/AppNav";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
@@ -15,15 +15,15 @@ const STATUS_TEXT = { pending: "Waiting for an admin", added: "Added to the cale
 
 export default function SuggestPage() {
   return (
-    <main className="page">
-      <Link className="back" href="/">
-        ← Back to calendar
-      </Link>
-      <h1>Suggest an event</h1>
-      <Suspense fallback={<p className="muted">Loading…</p>}>
-        <Suggest />
-      </Suspense>
-    </main>
+    <>
+      <AppNav current="suggest" />
+      <main className="page">
+        <h1>Suggest an event</h1>
+        <Suspense fallback={<p className="muted">Loading…</p>}>
+          <Suggest />
+        </Suspense>
+      </main>
+    </>
   );
 }
 

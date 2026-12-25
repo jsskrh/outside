@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { setFollow, setPick, setWent, signInWithGoogle, signOutAction } from "@/app/actions";
+import { AppNav } from "@/components/AppNav";
 import { Avatar, firstName } from "@/components/Avatar";
+import { EventCard } from "@/components/EventCard";
+import { Glyph, TypeIcon } from "@/components/icons";
 import { ShareEvent } from "@/components/ShareEvent";
 import { Lineup } from "@/components/Lineup";
 import { SignInNote } from "@/components/SignInNote";
@@ -12,26 +15,26 @@ import {
   addDays,
   addMonths,
   formatDay,
-  formatShort,
-  formatTime,
+  formatMonth,
   formatTimeRange,
   monthKey,
   monthName,
   nightMinutes,
   parseISODate,
   toISODate,
-  weekStart,
   weekdayIndex,
   windowStart,
 } from "@/lib/dates";
 import { instagramHandle, safeUrl } from "@/lib/links";
 import {
   EVENT_STATUS_LABEL,
+  EVENT_TYPES,
   TYPE_LABEL,
   actSearchNames,
   toActs,
   type Community,
   type DJ,
+  type EventType,
   type Follow,
   type Friend,
   type Person,
@@ -44,7 +47,7 @@ import {
  *  follows: communities they follow. */
 type Me = Person & { isAdmin: boolean; waiting: number; follows: Follow[] };
 type Filter = "all" | "going" | "ticket" | "need" | "friends";
-type View = "list" | "grid";
+type View = "list" | "grid"; // grid is the calendar
 type SignInReason = "save" | "share" | "follow";
 
 const SIGN_IN_COPY: Record<SignInReason, { title: string; body: string }> = {
@@ -62,27 +65,10 @@ const SIGN_IN_COPY: Record<SignInReason, { title: string; body: string }> = {
   },
 };
 
-const NEXT_STATUS: Record<string, Status | null> = { "": "want", want: "ticket", ticket: null };
 const STATUS_LABEL: Record<Status, string> = { want: "Want to go", ticket: "Got ticket" };
 const DOW = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-
-// The "i" in the round info button on event cards.
-const InfoMark = () => (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-    <circle cx="8" cy="4.2" r="1.3" fill="currentColor" />
-    <path d="M8 7.2v5.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
-
-const SearchMark = () => (
-  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-    <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-    <path d="M10.4 10.4 14 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
 
 /** Lower case without accents, so "eko" matches "Èkó". */
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -121,15 +107,14 @@ export default function Planner({
   const [follows, setFollows] = useState<Follow[]>(me?.follows ?? []);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"date" | "community">("date");
-  const [view, setView] = useState<View>("grid");
+  const [typeFilter, setTypeFilter] = useState<EventType | null>(null);
+  const [view, setView] = useState<View>("list");
   const [viewingId, setViewingId] = useState<string | null>(initialViewing);
-  const [showPast, setShowPast] = useState(false);
   const thisMonth = monthKey(today);
   // Opened from an event page (?e=<id>): show that event's month and details.
   const opening = initialEvent ? events.find((e) => e.id === initialEvent) : undefined;
   const [month, setMonth] = useState(opening ? monthKey(opening.date) : thisMonth);
-  const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [pickedDay, setPickedDay] = useState<string | null>(opening?.date ?? null);
   const [askSignIn, setAskSignIn] = useState<SignInReason | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(opening?.id ?? null);
   const [toast, setToast] = useState<string | null>(initialToast);
@@ -251,7 +236,6 @@ export default function Planner({
     return { going, tix, need, days: days.size };
   }, [events, shown, today]);
 
-  const upcoming = events.filter((e) => e.date >= today && !e.status).length;
 
   const followedIds = useMemo(() => new Set(follows.map((f) => f.id)), [follows]);
 
@@ -307,6 +291,7 @@ export default function Planner({
   }, [events, today]);
 
   const matches = (e: PlannerEvent) => {
+    if (typeFilter && e.type !== typeFilter) return false;
     if (communityScope && !e.communityIds.some((id) => communityScope.has(id))) return false;
     if (weekendOnly && (e.date < weekend.from || e.date > weekend.to)) return false;
     const s = shown[e.id];
@@ -332,11 +317,6 @@ export default function Planner({
       else delete n[eventId];
       return n;
     });
-  }
-
-  /** Tapping a card steps through: not going, want to go, got ticket. */
-  function tap(e: PlannerEvent) {
-    choose(e, NEXT_STATUS[picks[e.id] ?? ""]);
   }
 
   function choose(e: PlannerEvent, next: Status | null) {
@@ -426,7 +406,10 @@ export default function Planner({
   function toggleWeekend() {
     const on = !weekendOnly;
     setWeekendOnly(on);
-    if (on) setMonth(monthKey(weekend.from));
+    if (on) {
+      setMonth(monthKey(weekend.from));
+      setPickedDay(weekend.from < today ? today : weekend.from);
+    }
   }
 
   function switchTo(id: string | null) {
@@ -438,440 +421,255 @@ export default function Planner({
   const runBy = (e: PlannerEvent) =>
     e.communityIds.map((id) => communityById.get(id)).filter((c): c is Community => !!c);
 
-  /** An event card. "grid" is the compact one in calendar cells: just a type
-   *  dot, the name and a status icon. "day" adds the type and who runs it;
-   *  "community" (list sorted by community) adds the date and type instead. */
-  const card = (e: PlannerEvent, variant: "grid" | "day" | "community" = "day") => {
-    const s = shown[e.id];
-    const going = viewing ? [] : (friendsGoing[e.id] ?? []);
-    const by = runBy(e);
-    const hasInfo = !!(
-      safeUrl(e.ticketUrl) ||
-      safeUrl(e.instagramUrl) ||
-      by.length ||
-      going.length ||
-      e.startTime ||
-      e.venue ||
-      e.lineup.length
-    );
-    return (
-      <div
-        key={e.id}
-        className={`ev t-${e.type} ${s ?? ""} ${e.status ? `st-${e.status}` : ""} ${variant === "grid" ? "compact" : ""} ${hasInfo ? "has-info" : ""} ${newIds.has(e.id) ? "isnew" : ""}`}
-      >
-        <button
-          type="button"
-          className="evmain"
-          onClick={() => tap(e)}
-          title={s ? STATUS_LABEL[s] : undefined}
-        >
-          {variant === "day" && (
-            <span className="type">
-              {TYPE_LABEL[e.type] ?? e.type}
-              {e.startTime && <span className="by"> · {formatTime(e.startTime)}</span>}
-              {by.length > 0 && <span className="by"> · {by.map((c) => c.name).join(" × ")}</span>}
-            </span>
-          )}
-          {variant === "community" && (
-            <span className="type">
-              {formatDay(e.date)}
-              {e.startTime && ` · ${formatTime(e.startTime)}`} · {TYPE_LABEL[e.type] ?? e.type}
-            </span>
-          )}
-          <span className="nm">{e.name}</span>
-          {newIds.has(e.id) && <span className="evnew">New</span>}
-          {e.status && <span className="evst">{EVENT_STATUS_LABEL[e.status]}</span>}
-          {/* The card's outline (want to go) or fill (got ticket) shows the
-              status; this is for screen readers. */}
-          {s && <span className="sr-only">, {STATUS_LABEL[s]}</span>}
-          {going.length > 0 && (
-            <span className="fr">
-              {going.slice(0, 5).map((g) => (
-                <Avatar
-                  key={g.friend.id}
-                  person={g.friend}
-                  className={g.status}
-                  title={`${g.friend.name}: ${STATUS_LABEL[g.status]}`}
-                />
-              ))}
-              {going.length > 5 && <span className="more">+{going.length - 5}</span>}
-            </span>
-          )}
-        </button>
-        {hasInfo && (
-          <button
-            type="button"
-            className="evlink"
-            onClick={() => setDetailsId(e.id)}
-            title="Tickets, Instagram and who runs it"
-            aria-label={`Details for ${e.name}`}
-          >
-            <InfoMark />
-          </button>
-        )}
-      </div>
-    );
-  };
+  const byName = (e: PlannerEvent) => runBy(e).map((c) => c.name).join(" × ");
 
-  const tomorrow = toISODate(addDays(parseISODate(today), 1));
+  const card = (e: PlannerEvent) => (
+    <EventCard
+      key={e.id}
+      event={e}
+      status={shown[e.id]}
+      isNew={newIds.has(e.id)}
+      by={byName(e)}
+      going={viewing ? [] : (friendsGoing[e.id] ?? [])}
+      onOpen={() => setDetailsId(e.id)}
+      // A ticket is changed in the details, so one tap can't lose it.
+      onStar={() => (shown[e.id] === "ticket" ? setDetailsId(e.id) : choose(e, shown[e.id] ? null : "want"))}
+    />
+  );
+
   const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-
-  // ---------- calendar grid (one month) ----------
-  const weeks: string[][] = [];
-  for (let i = 0; i < gridDays.length; i += 7) weeks.push(gridDays.slice(i, i + 7));
-  const monthHasEvents = events.some((e) => monthKey(e.date) === month);
-
-  // On phones the month is a compact grid of days; tapping a day lists its
-  // events underneath. Until you tap, it shows the next day with something on.
-  const nextDayWithEvents = (from: string) =>
-    gridDays.find((d) => monthKey(d) === month && d >= from && (byDate.get(d) ?? []).some(matches));
-  const selectedDay =
-    pickedDay && monthKey(pickedDay) === month
-      ? pickedDay
-      : ((month === thisMonth ? nextDayWithEvents(today) : nextDayWithEvents(`${month}-01`)) ??
-        (month === thisMonth ? today : `${month}-01`));
-  const selectedEvents = (byDate.get(selectedDay) ?? []).filter(matches);
-
-  const dayLabel = (d: string, isFirstCell: boolean) => {
-    const t = parseISODate(d);
-    return t.getUTCDate() === 1 || isFirstCell ? `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]}` : String(t.getUTCDate());
-  };
-
-  const grid = (
-    <>
-      <div className="monthnav">
-        <button
-          type="button"
-          className="pill icon"
-          onClick={() => setMonth(addMonths(month, -1))}
-          disabled={month <= firstMonth}
-          aria-label="Previous month"
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          className="pill icon"
-          onClick={() => setMonth(addMonths(month, 1))}
-          disabled={month >= lastMonth}
-          aria-label="Next month"
-        >
-          ›
-        </button>
-        <h2>
-          {monthName(month)} <span>{month.slice(0, 4)}</span>
-        </h2>
-        {!monthHasEvents && <span className="mnote">No events yet</span>}
-        {month !== thisMonth && (
-          <button type="button" className="pill ghost" onClick={() => setMonth(thisMonth)}>
-            This month
-          </button>
-        )}
-      </div>
-      <div className="tlegend" aria-hidden>
-        <span><i className="t-rave" />Rave</span>
-        <span><i className="t-party" />Party</span>
-        <span><i className="t-fest" />Festival</span>
-        <span><i className="t-movie" />Movie</span>
-        <span><i className="t-comedy" />Comedy</span>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            {DOW.map((d) => (
-              <th key={d}>{d}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((week, wi) => (
-            <tr key={week[0]}>
-              {week.map((d, i) => {
-                const list = (byDate.get(d) ?? []).filter(matches);
-                const cls = [
-                  i > 4 && "we",
-                  monthKey(d) !== month && "other",
-                  d < today && "past",
-                  d === today && "today",
-                ]
-                  .filter(Boolean)
-                  .join(" ");
-                return (
-                  <td key={d} className={cls}>
-                    <div className={`dn ${list.length ? "has" : ""}`}>
-                      {dayLabel(d, wi === 0 && i === 0)}
-                      {d === today && <small>Today</small>}
-                    </div>
-                    {list.map((e) => card(e, "grid"))}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div className="mcal" role="group" aria-label={`Days in ${monthName(month)}`}>
-        {DOW.map((d) => (
-          <span key={d} className="mdow" aria-hidden>
-            {d[0]}
-          </span>
-        ))}
-        {gridDays.map((d) => {
-          const n = parseISODate(d).getUTCDate();
-          if (monthKey(d) !== month) {
-            return (
-              <span key={d} className="mc other" aria-hidden>
-                <span className="num">{n}</span>
-              </span>
-            );
-          }
-          const visible = (byDate.get(d) ?? []).filter(matches);
-          const marks = visible.map((e) => shown[e.id]);
-          const cls = [
-            "mc",
-            d < today && "past",
-            d === today && "today",
-            d === selectedDay && "sel",
-            marks.includes("ticket") ? "tix" : marks.includes("want") && "want",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return (
-            <button
-              key={d}
-              type="button"
-              className={cls}
-              onClick={() => setPickedDay(d)}
-              aria-pressed={d === selectedDay}
-              aria-label={`${formatDay(d)}: ${visible.length ? `${visible.length} ${plural(visible.length, "event", "events")}` : "nothing on"}`}
-            >
-              <span className="num">{n}</span>
-              <span className="dots">
-                {visible.slice(0, 4).map((e) => (
-                  <i key={e.id} className={`t-${e.type} ${e.status ? "off" : ""}`} />
-                ))}
-                {visible.length > 4 && <b>+</b>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="mday">
-        <h3>
-          {formatDay(selectedDay)}
-          {selectedDay === today && <small>Today</small>}
-          {selectedDay === tomorrow && <small>Tomorrow</small>}
-        </h3>
-        {selectedEvents.length ? (
-          selectedEvents.map((e) => card(e, "day"))
-        ) : (
-          <p className="empty">Nothing on this day. Tap a day with dots to see what&rsquo;s on.</p>
-        )}
-      </div>
-    </>
-  );
-
-  // ---------- list (everything loaded, grouped by month and week) ----------
-  const listDays = [...byDate.keys()]
-    .sort()
-    .map((d) => ({ d, items: (byDate.get(d) ?? []).filter(matches) }))
-    .filter((x) => x.items.length);
-  const pastDays = listDays.filter((x) => x.d < today).length;
-  const visibleDays = showPast ? listDays : listDays.filter((x) => x.d >= today);
-
-  // Sorted by community: each community's upcoming events, A to Z. An event
-  // run by two communities shows under both.
-  const upcomingMatching = events.filter((e) => e.date >= today && matches(e));
-  const communityGroups = communities
-    .map((c) => ({ c, items: upcomingMatching.filter((e) => e.communityIds.includes(c.id)) }))
-    .filter((g) => g.items.length);
-  const unattached = upcomingMatching.filter((e) => !e.communityIds.some((id) => communityById.has(id)));
-
-  const byCommunity = (
-    <>
-      {communityGroups.map(({ c, items }) => (
-        <section key={c.id}>
-          <h2 className="mhead">
-            {c.name} <span>{items.length}</span>
-          </h2>
-          <div className="day">{items.map((e) => card(e, "community"))}</div>
-        </section>
+  const eventCount = (n: number) => `${n} ${plural(n, "event", "events")}`;
+  const tomorrow = toISODate(addDays(parseISODate(today), 1));
+  const matching = (d: string) => (byDate.get(d) ?? []).filter(matches);
+  const dots = (list: PlannerEvent[]) => (
+    <span className="dots">
+      {list.slice(0, 3).map((e) => (
+        <i key={e.id} className={`t-${e.type}`} />
       ))}
-      {unattached.length > 0 && (
-        <section>
-          <h2 className="mhead">
-            Other <span>{unattached.length}</span>
-          </h2>
-          <div className="day">{unattached.map((e) => card(e, "community"))}</div>
-        </section>
-      )}
-      {!communityGroups.length && !unattached.length && <div className="empty">Nothing matches this filter yet.</div>}
-    </>
+      {list.length > 3 && <b>+</b>}
+    </span>
   );
 
-  const list = (
-    <>
-      <div className="listbar">
-        <span className="lbl">Sort by</span>
-        <div className="seg" role="group" aria-label="Sort by">
-          <button type="button" className={sortBy === "date" ? "on" : ""} onClick={() => setSortBy("date")}>
-            Date
-          </button>
-          <button type="button" className={sortBy === "community" ? "on" : ""} onClick={() => setSortBy("community")}>
-            Community
-          </button>
-        </div>
-        {sortBy === "date" && pastDays > 0 && (
-          <button type="button" className="pill ghost" onClick={() => setShowPast((v) => !v)}>
-            {showPast ? "Hide earlier days" : `Show ${pastDays} earlier ${pastDays === 1 ? "day" : "days"}`}
-          </button>
-        )}
-      </div>
-      {sortBy === "community" && byCommunity}
-      {sortBy === "date" && visibleDays.map(({ d, items }, i) => {
-        const prev = visibleDays[i - 1]?.d;
-        const week = weekStart(d);
-        const newMonth = !prev || monthKey(prev) !== monthKey(d);
-        const newWeek = newMonth || (prev !== undefined && weekStart(prev) !== week);
-        const weekT = parseISODate(week);
-        const cls = ["day", weekdayIndex(parseISODate(d)) > 4 && "we", d === today && "today", d < today && "past"]
-          .filter(Boolean)
-          .join(" ");
-        return (
-          <div key={d}>
-            {newMonth && (
-              <h2 className="mhead">
-                {monthName(monthKey(d))} <span>{d.slice(0, 4)}</span>
-              </h2>
-            )}
-            {newWeek && (
-              <div className="wkhead">
-                Week of {formatShort(weekT)} to {formatShort(addDays(weekT, 6))}
-              </div>
-            )}
-            <div className={cls}>
-              <h3>
-                {formatDay(d)}
-                {d === today && <small>Today</small>}
-                {d === tomorrow && <small>Tomorrow</small>}
-              </h3>
-              {items.map((e) => card(e, "day"))}
-            </div>
-          </div>
-        );
-      })}
-      {sortBy === "date" && !visibleDays.length && (
-        <div className="empty">
-          {filter !== "all" || communityFilter
-            ? "Nothing matches this filter yet."
-            : listDays.length
-              ? "Nothing coming up yet. Tap above to see earlier days."
-              : "No events yet."}
-        </div>
+  // The day strip runs from today to the last event.
+  const strip: string[] = [];
+  const lastDate = events.reduce((m, e) => (e.date > m ? e.date : m), toISODate(addDays(parseISODate(today), 13)));
+  for (let t = parseISODate(today); toISODate(t) <= lastDate; t = addDays(t, 1)) strip.push(toISODate(t));
+
+  // In the calendar, show the picked day; until then, the next day with
+  // something on.
+  const inMonth = (d: string) => monthKey(d) === month;
+  const selectedDay =
+    view === "list"
+      ? pickedDay && pickedDay >= today
+        ? pickedDay
+        : today
+      : pickedDay && inMonth(pickedDay)
+        ? pickedDay
+        : (gridDays.find((d) => inMonth(d) && (month !== thisMonth || d >= today) && matching(d).length > 0) ??
+          (month === thisMonth ? today : `${month}-01`));
+  const selected = matching(selectedDay);
+  const filtered = filter !== "all" || !!typeFilter || !!communityFilter || weekendOnly;
+
+  function clearFilters() {
+    setFilter("all");
+    setTypeFilter(null);
+    setCommunityFilter(null);
+    setWeekendOnly(false);
+  }
+
+  function goToMonth(m: string) {
+    setMonth(m);
+    setPickedDay(null);
+  }
+
+  const dayEvents = selected.length ? (
+    <div className="cards">{selected.map(card)}</div>
+  ) : (
+    <div className="empty">
+      <Glyph name="calendar" size={22} />
+      <p>Nothing on</p>
+      {filtered && (
+        <button type="button" className="pill" onClick={clearFilters}>
+          Clear filters
+        </button>
       )}
-    </>
+    </div>
   );
 
-  const filterBtn = (key: Filter, label: string) => (
-    <button type="button" className={`pill ${filter === key ? "on" : ""}`} onClick={() => setFilter(key)}>
+  const chip = (on: boolean, onClick: () => void, label: ReactNode) => (
+    <button type="button" className={`chip ${on ? "on" : ""}`} aria-pressed={on} onClick={onClick}>
       {label}
     </button>
   );
+  const statusChip = (value: Filter, label: string, count?: number) =>
+    chip(filter === value, () => setFilter(filter === value ? "all" : value), count ? `${label} ${count}` : label);
 
   return (
-    <div className={`v-${view}`}>
-      <header>
-        <div className="top">
-          <h1>
-            Outside<em>.</em>
-          </h1>
-          <nav className="who">
-            {me ? (
-              <>
-                {me.isAdmin && (
-                  <Link
-                    className="pill ghost"
-                    href={me.waiting ? "/admin/suggestions" : "/admin"}
-                    aria-label={
-                      me.waiting
-                        ? `Admin, ${me.waiting} ${plural(me.waiting, "suggestion", "suggestions")} waiting`
-                        : "Admin"
-                    }
-                  >
-                    <span className="long">Admin</span>
-                    <span className="short glyph" aria-hidden>✎</span>
-                    {me.waiting > 0 && <i className="dot" aria-hidden />}
-                  </Link>
-                )}
-                <Link className="pill" href="/friends">
-                  <Avatar person={me} /> Friends
+    <>
+      <AppNav current="discover" />
+      <main className="page discover">
+        <div className="feed">
+          <header className="apphead">
+            <Link className="brand" href="/">
+              Outside<em>.</em>
+            </Link>
+            <div className="who">
+              {me?.isAdmin && (
+                <Link
+                  className="pill ghost"
+                  href={me.waiting ? "/admin/suggestions" : "/admin"}
+                  aria-label={
+                    me.waiting
+                      ? `Admin, ${me.waiting} ${plural(me.waiting, "suggestion", "suggestions")} waiting`
+                      : "Admin"
+                  }
+                >
+                  Admin
+                  {me.waiting > 0 && <i className="dot" aria-hidden />}
                 </Link>
-              </>
-            ) : (
-              <>
-                <button type="button" className="pill" onClick={() => setAskSignIn("share")}>
-                  Share
-                </button>
-                <form action={signInWithGoogle}>
-                  <input type="hidden" name="redirectTo" value="/" />
-                  <button className="pill pri">
-                    <span className="long">Sign in with Google</span>
-                    <span className="short">Sign in</span>
+              )}
+              <button type="button" className="iconbtn" onClick={() => setSearchOpen(true)} aria-label="Search events">
+                <Glyph name="search" />
+              </button>
+              {me ? (
+                <Link className="iconbtn" href="/friends" aria-label="Your account">
+                  <Avatar person={me} className="lg" />
+                </Link>
+              ) : (
+                <>
+                  <button type="button" className="pill" onClick={() => setAskSignIn("share")}>
+                    Share
                   </button>
-                </form>
+                  <form action={signInWithGoogle}>
+                    <input type="hidden" name="redirectTo" value="/" />
+                    <button className="pill pri">Sign in</button>
+                  </form>
+                </>
+              )}
+            </div>
+          </header>
+
+          {me && friends.length > 0 && (
+            <div className="scroller whose" role="group" aria-label="Whose calendar">
+              <button type="button" className={`chip ${!viewing ? "on" : ""}`} onClick={() => switchTo(null)}>
+                <Avatar person={me} /> Me
+              </button>
+              {friends.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`chip ${viewing?.id === f.id ? "on" : ""}`}
+                  onClick={() => switchTo(f.id)}
+                >
+                  <Avatar person={f} /> {firstName(f.name)}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="viewrow">
+            <p className="eyebrow">
+              {viewing && `${firstName(viewing.name)} · `}
+              {view === "list"
+                ? `${formatDay(selectedDay)} · ${selected.length ? eventCount(selected.length) : "Nothing listed"}`
+                : `${month.slice(0, 4)} · ${eventCount(events.filter((e) => inMonth(e.date) && matches(e)).length)}`}
+            </p>
+            {view === "grid" && month !== thisMonth && (
+              <button type="button" className="pill" onClick={() => goToMonth(thisMonth)}>
+                Today
+              </button>
+            )}
+            <div className="viewtoggle" role="group" aria-label="View">
+              <button type="button" aria-pressed={view === "list"} aria-label="List view" onClick={() => setView("list")}>
+                <Glyph name="list" width={2.2} />
+              </button>
+              <button type="button" aria-pressed={view === "grid"} aria-label="Calendar view" onClick={() => setView("grid")}>
+                <Glyph name="calendar" width={2.2} />
+              </button>
+            </div>
+          </div>
+
+          <div className="titlerow">
+            <h1>
+              {view === "grid"
+                ? monthName(month)
+                : selectedDay === today
+                  ? "Today"
+                  : selectedDay === tomorrow
+                    ? "Tomorrow"
+                    : formatDay(selectedDay)}
+            </h1>
+            {view === "grid" && (
+              <>
+                <button
+                  type="button"
+                  className="iconbtn"
+                  disabled={month <= firstMonth}
+                  onClick={() => goToMonth(addMonths(month, -1))}
+                  aria-label="Previous month"
+                >
+                  <Glyph name="prev" width={2.4} />
+                </button>
+                <button
+                  type="button"
+                  className="iconbtn"
+                  disabled={month >= lastMonth}
+                  onClick={() => goToMonth(addMonths(month, 1))}
+                  aria-label="Next month"
+                >
+                  <Glyph name="next" width={2.4} />
+                </button>
               </>
             )}
-          </nav>
-        </div>
-        <p className="sub">
-          {upcoming ? `${upcoming} ${plural(upcoming, "event", "events")} coming up` : "No events coming up yet"}
-          {viewing && (
-            <>
-              {" · "}Viewing <b>{firstName(viewing.name)}</b>&rsquo;s calendar
-            </>
-          )}
-        </p>
-        {!me && (
-          <p className="lead">
-            Every rave, party and festival coming up. Tap ⓘ for tickets, and sign in to save your plans.
-          </p>
-        )}
-        {me && (
-          <div className="stats">
-            <div className="stat"><b>{stats.going}</b>{viewing ? "going" : "want to go"}</div>
-            <div className="stat tix"><b>{stats.tix}</b>{plural(stats.tix, "ticket", "tickets")}</div>
-            <div className="stat need"><b>{stats.need}</b>still to buy</div>
-            <div className="stat"><b>{stats.days}</b>{plural(stats.days, "day out", "days out")}</div>
           </div>
-        )}
-      </header>
 
-      {me && friends.length > 0 && (
-        <div className="bar whose" role="group" aria-label="Whose calendar">
-          <button type="button" className={`pill ${!viewing ? "on" : ""}`} onClick={() => switchTo(null)}>
-            <Avatar person={me} /> Me
-          </button>
-          {friends.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              className={`pill ${viewing?.id === f.id ? "on" : ""}`}
-              onClick={() => switchTo(f.id)}
-            >
-              <Avatar person={f} /> {firstName(f.name)}
-            </button>
-          ))}
-        </div>
-      )}
+          {view === "list" && (
+            <div className="scroller daystrip" role="group" aria-label="Days">
+              {strip.map((d) => {
+                const list = matching(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    className={`dpick ${d === selectedDay ? "on" : ""}`}
+                    aria-pressed={d === selectedDay}
+                    aria-label={`${formatDay(d)}, ${eventCount(list.length)}`}
+                    onClick={() => setPickedDay(d)}
+                  >
+                    <span className="wd">{DOW[weekdayIndex(parseISODate(d))]}</span>
+                    <span className="num">{parseISODate(d).getUTCDate()}</span>
+                    {dots(list)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-      <div className="toolbar">
-        <div className="toolbar-in">
-          <div className="filters" role="group" aria-label="Filter events">
-            <button type="button" className="pill searchbtn" onClick={() => setSearchOpen(true)} aria-label="Search events">
-              <SearchMark />
-            </button>
-            <label className={`pill select ${communityFilter ? "on" : ""}`}>
+          <div className="scroller chiprow" role="group" aria-label="Filter events">
+            {me && friends.length > 0 && !viewing && statusChip("friends", "Friends going")}
+            {chip(!filtered, clearFilters, "All")}
+            {EVENT_TYPES.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`chip icon t-${t} ${typeFilter === t ? "on" : ""}`}
+                aria-pressed={typeFilter === t}
+                aria-label={TYPE_LABEL[t]}
+                title={TYPE_LABEL[t]}
+                onClick={() => setTypeFilter(typeFilter === t ? null : t)}
+              >
+                <TypeIcon type={t} size={18} />
+              </button>
+            ))}
+            {chip(weekendOnly, toggleWeekend, "This weekend")}
+            {me && (
+              <>
+                {statusChip("going", "Going", stats.going)}
+                {statusChip("ticket", "Tickets", stats.tix)}
+                {statusChip("need", "To buy", stats.need)}
+              </>
+            )}
+            <label className={`chip select ${communityFilter ? "on" : ""}`}>
               <select
                 value={communityFilter ?? ""}
                 onChange={(ev) => setCommunityFilter(ev.target.value || null)}
@@ -888,103 +686,130 @@ export default function Planner({
                   ))}
               </select>
             </label>
-            <button type="button" className={`pill ${weekendOnly ? "on" : ""}`} onClick={toggleWeekend}>
-              This weekend
-            </button>
-            {me && (
-              <>
-                {filterBtn("all", "All")}
-                {filterBtn("going", "Going")}
-                {filterBtn("ticket", "Got tickets")}
-                {filterBtn("need", "Still to buy")}
-                {friends.length > 0 && !viewing && filterBtn("friends", "Friends going")}
-              </>
-            )}
           </div>
-          <div className="seg" role="group" aria-label="Layout">
-            <button type="button" className="vb-list" onClick={() => setView("list")}>List</button>
-            <button type="button" className="vb-grid" onClick={() => setView("grid")}>Calendar</button>
-          </div>
-        </div>
-      </div>
 
-      {me && (
-        <p className="hint">
-          {viewing ? (
-            <>{firstName(viewing.name)}&rsquo;s picks. Tap &ldquo;Me&rdquo; for yours.</>
-          ) : (
+          {!viewing && toAsk.length > 0 && (
+            <section className="wentnote" aria-label="Did you go?">
+              <h5>Did you go?</h5>
+              {toAsk.map((e) => (
+                <div key={e.id} className="wentrow">
+                  <span className="nm">
+                    {e.name}
+                    <small>{formatDay(e.date)}</small>
+                  </span>
+                  <button type="button" className="pill pri" onClick={() => answerWent(e, true)}>
+                    Went
+                  </button>
+                  <button type="button" className="pill ghost" onClick={() => answerWent(e, false)}>
+                    Didn&rsquo;t go
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
+
+          {showRecap && (
+            <p className="newnote">
+              <Link href={`/recap?m=${prevMonth}`}>Your {monthName(prevMonth)} recap is ready →</Link>
+            </p>
+          )}
+
+          {newIds.size > 0 && communityFilter !== "following" && (
+            <p className="newnote">
+              <span className="evnew">New</span> {newIds.size} {plural(newIds.size, "event", "events")} from communities
+              you follow{" "}
+              <button type="button" className="linkish" onClick={() => setCommunityFilter("following")}>
+                Show
+              </button>
+            </p>
+          )}
+
+          {view === "grid" && (
             <>
-              Tap an event: <i className="sw want" /> want to go → <i className="sw tix" /> got ticket → clear. ⓘ
-              for tickets and info.
-              {friends.length === 0 && (
-                <>
-                  {" "}
-                  <Link href="/friends">Share with friends →</Link>
-                </>
-              )}
+              <div className="mgrid" role="group" aria-label={`Days in ${formatMonth(month)}`}>
+                {DOW.map((d) => (
+                  <span key={d} className="mdow" aria-hidden>
+                    {d[0]}
+                  </span>
+                ))}
+                {gridDays.map((d) => {
+                  const day = parseISODate(d).getUTCDate();
+                  if (!inMonth(d)) {
+                    return (
+                      <span key={d} className="mc other" aria-hidden>
+                        {day}
+                      </span>
+                    );
+                  }
+                  const list = matching(d);
+                  const cls = [
+                    "mc",
+                    d < today && "past",
+                    d === today && "today",
+                    d === selectedDay && "sel",
+                    list.some((e) => shown[e.id]) && "saved",
+                  ];
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      className={cls.filter(Boolean).join(" ")}
+                      aria-pressed={d === selectedDay}
+                      aria-label={`${formatDay(d)}, ${list.length ? eventCount(list.length) : "nothing on"}`}
+                      onClick={() => setPickedDay(d)}
+                    >
+                      <span>{day}</span>
+                      {dots(list)}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="daytitle">
+                <h2>{formatDay(selectedDay)}</h2>
+                {selected.length > 0 && <span>{eventCount(selected.length)}</span>}
+              </div>
             </>
           )}
-        </p>
-      )}
 
-      {!viewing && toAsk.length > 0 && (
-        <section className="wentnote" aria-label="Did you go?">
-          <h5>Did you go?</h5>
-          {toAsk.map((e) => (
-            <div key={e.id} className="wentrow">
-              <span className="nm">
-                {e.name}
-                <small>{formatDay(e.date)}</small>
-              </span>
-              <button type="button" className="pill pri" onClick={() => answerWent(e, true)}>
-                Went
-              </button>
-              <button type="button" className="pill ghost" onClick={() => answerWent(e, false)}>
-                Didn&rsquo;t go
-              </button>
-            </div>
-          ))}
-        </section>
-      )}
+          {dayEvents}
 
-      {showRecap && (
-        <p className="newnote">
-          <Link href={`/recap?m=${prevMonth}`}>Your {monthName(prevMonth)} recap is ready →</Link>
-        </p>
-      )}
+          <p className="suggest">
+            Missing an event? <Link href="/suggest">Suggest it →</Link>
+          </p>
 
-      {newIds.size > 0 && communityFilter !== "following" && (
-        <p className="newnote">
-          <span className="evnew">New</span> {newIds.size} {plural(newIds.size, "event", "events")} from communities
-          you follow.{" "}
-          <button type="button" className="linkish" onClick={() => setCommunityFilter("following")}>
-            Show
+          <footer className="foot">
+            {me && (
+              <>
+                <form action={signOutAction}>
+                  <button>Sign out</button>
+                </form>
+                <Link href="/friends#sync">Calendar sync</Link>
+              </>
+            )}
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+          </footer>
+        </div>
+
+        <aside className="rail">
+          <button type="button" className="railsearch" onClick={() => setSearchOpen(true)}>
+            <Glyph name="search" size={18} /> Search
           </button>
-        </p>
-      )}
-
-      <div id="grid">{grid}</div>
-      <div id="list">{list}</div>
-
-      <p className="suggest">
-        Missing something? <Link href="/suggest">Suggest an event →</Link>
-      </p>
-
-      <footer className="foot">
-        {me && (
-          <>
-            <span>Signed in as {me.name}</span>
-            <form action={signOutAction}>
-              <button>Sign out</button>
-            </form>
-            <span aria-hidden>·</span>
-          </>
-        )}
-        {me && <Link href="/recap">Recap</Link>}
-        {me && <Link href="/friends#sync">Calendar sync</Link>}
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/terms">Terms</Link>
-      </footer>
+          {me && (
+            <div className="stats">
+              <div className="stat"><b>{stats.going}</b>{viewing ? "going" : "want to go"}</div>
+              <div className="stat tix"><b>{stats.tix}</b>{plural(stats.tix, "ticket", "tickets")}</div>
+              <div className="stat need"><b>{stats.need}</b>still to buy</div>
+              <div className="stat"><b>{stats.days}</b>{plural(stats.days, "day out", "days out")}</div>
+            </div>
+          )}
+          {me && friends.length === 0 && (
+            <Link className="railcard" href="/friends">
+              Share with friends →
+            </Link>
+          )}
+        </aside>
+      </main>
 
       {searchOpen && (
         <div className="sheet" onClick={(ev) => ev.target === ev.currentTarget && setSearchOpen(false)}>
@@ -1260,6 +1085,6 @@ export default function Planner({
           {toast}
         </div>
       )}
-    </div>
+    </>
   );
 }

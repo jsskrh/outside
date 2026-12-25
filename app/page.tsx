@@ -1,3 +1,4 @@
+import { AppNav } from "@/components/AppNav";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { countPendingSuggestions, getPlanner, toPerson } from "@/lib/data";
@@ -52,11 +53,17 @@ async function PlannerData({ searchParams }: Pick<PageProps<"/">, "searchParams"
 
 function Loading() {
   return (
-    <header>
-      <h1>
-        Outside<em>.</em>
-      </h1>
-      <div className="sub">Loading…</div>
-    </header>
+    <>
+      <AppNav current="discover" />
+      <main className="page discover">
+        <div className="skel" aria-busy="true" aria-label="Loading">
+          <i style={{ height: 44, width: "50%" }} />
+          <i style={{ height: 76 }} />
+          <i style={{ height: 44 }} />
+          <i style={{ height: 110 }} />
+          <i style={{ height: 110 }} />
+        </div>
+      </main>
+    </>
   );
 }
