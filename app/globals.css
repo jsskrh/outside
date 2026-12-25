@@ -201,7 +201,10 @@ body:has(> .appnav) .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
 .feed { min-width: 0; }
 .rail { display: none; }
 .apphead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.apphead .brand { margin: 0; font-size: 30px; }
+.apphead .brand { margin: 0; font-size: min(30px, 6vw); }
+@media (max-width: 379px) {
+  .who > button.pill { display: none; } /* signed-out Share: no room, and Friends has it */
+}
 .who { display: flex; gap: 8px; align-items: center; }
 .who form { display: contents; }
 .who .pill { position: relative; }
