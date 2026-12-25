@@ -22,7 +22,7 @@ export default function ErrorPage({ retry }: { error: Error; retry: () => void }
       <button type="button" className="pill pri big" onClick={() => retry()}>
         Try again
       </button>
-      <Link className="pill big" href="/">
+      <Link className="pill big" href="/discover">
         Back to Discover
       </Link>
     </main>

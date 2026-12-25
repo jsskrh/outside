@@ -104,7 +104,8 @@ Every push to the main branch redeploys automatically.
 
 | Path | What it is |
 |---|---|
-| `app/page.tsx`, `app/Planner.tsx` | The calendar and list views |
+| `app/page.tsx`, `components/landing/` | The landing page signed-out visitors see |
+| `app/discover/`, `app/Planner.tsx` | Discover: the calendar and list views |
 | `app/friends/` | Share link, who can see you, whose calendars you can see |
 | `app/s/[token]/` | The page a share link opens |
 | `app/privacy/`, `app/terms/` | Privacy policy and terms of service |

@@ -14,7 +14,7 @@ export default function TermsPage() {
 
   return (
     <main className="page prose">
-      <Link className="back" href="/">
+      <Link className="back" href="/discover">
         ← Back to calendar
       </Link>
       <h1>Terms of service</h1>

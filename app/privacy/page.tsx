@@ -14,7 +14,7 @@ export default function PrivacyPage() {
 
   return (
     <main className="page prose">
-      <Link className="back" href="/">
+      <Link className="back" href="/discover">
         ← Back to calendar
       </Link>
       <h1>Privacy policy</h1>
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>Cookies</h2>
+      <h2 id="cookies">Cookies</h2>
       <p>
         Outside sets one cookie to keep you signed in, for up to 90 days or until you sign out. A few more are used
         briefly during Google sign-in to keep it secure. There are no advertising or analytics cookies.

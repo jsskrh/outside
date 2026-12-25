@@ -91,7 +91,7 @@ export async function deleteAccount() {
     await deleteUserData(me._id);
     refreshAll();
   }
-  await signOut({ redirectTo: "/?deleted=1" });
+  await signOut({ redirectTo: "/discover?deleted=1" });
 }
 
 // ---------- picks ----------
@@ -127,7 +127,7 @@ const newToken = () => randomBytes(12).toString("base64url");
 
 export async function createShareLink() {
   const me = await getMe();
-  if (!me) redirect("/");
+  if (!me) redirect("/discover");
   if (!me.shareToken) {
     const { users } = await collections();
     await users.updateOne({ _id: me._id, shareToken: { $exists: false } }, { $set: { shareToken: newToken() } });
@@ -165,7 +165,7 @@ const newCalendarToken = () => randomBytes(18).toString("base64url");
 /** Turns on your private calendar feed. */
 export async function createCalendarLink() {
   const me = await getMe();
-  if (!me) redirect("/");
+  if (!me) redirect("/discover");
   if (!me.calendarToken) {
     const { users } = await collections();
     await users.updateOne(
@@ -179,7 +179,7 @@ export async function createCalendarLink() {
 /** Gives you a new feed link; calendars using the old one stop updating. */
 export async function resetCalendarLink() {
   const me = await getMe();
-  if (!me) redirect("/");
+  if (!me) redirect("/discover");
   const { users } = await collections();
   await users.updateOne({ _id: me._id }, { $set: { calendarToken: newCalendarToken() } });
   refreshAll();
@@ -188,7 +188,7 @@ export async function resetCalendarLink() {
 /** Turns the feed off. */
 export async function stopCalendarLink() {
   const me = await getMe();
-  if (!me) redirect("/");
+  if (!me) redirect("/discover");
   const { users } = await collections();
   await users.updateOne({ _id: me._id }, { $unset: { calendarToken: "" } });
   refreshAll();
@@ -196,7 +196,7 @@ export async function stopCalendarLink() {
 
 export async function resetShareLink() {
   const me = await getMe();
-  if (!me) redirect("/");
+  if (!me) redirect("/discover");
   const { users } = await collections();
   await users.updateOne({ _id: me._id }, { $set: { shareToken: newToken() } });
   refreshAll();

@@ -14,7 +14,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link className="abrand" href="/admin">
             Outside<em>.</em> <span>Admin</span>
           </Link>
-          <Link className="pill ghost" href="/">
+          <Link className="pill ghost" href="/discover">
             ← Calendar
           </Link>
         </div>
@@ -49,7 +49,7 @@ async function Gate({ children }: { children: ReactNode }) {
       <div className="agate">
         <h1>Admins only</h1>
         <p className="muted">
-          You&rsquo;re signed in as {me.email}, which isn&rsquo;t an admin. <Link href="/">Back to the calendar</Link>
+          You&rsquo;re signed in as {me.email}, which isn&rsquo;t an admin. <Link href="/discover">Back to the calendar</Link>
         </p>
       </div>
     );

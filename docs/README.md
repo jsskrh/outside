@@ -6,6 +6,7 @@
 | Architecture | [architecture/plan.md](architecture/plan.md) | You touch infra, data, auth, media, or security |
 | Design canvas | [design/canvas.md](design/canvas.md) | You build or add any screen |
 | Wrapped, share cards, badges | [design/wrapped-share-cards.md](design/wrapped-share-cards.md) | Building Wrapped, sharing, badges |
+| Landing page | [design/landing-page.md](design/landing-page.md) | Changing `/` or what it promises |
 | Desktop layout | [design/desktop.md](design/desktop.md) | Building desktop screens |
 | System states | [design/system-states.md](design/system-states.md) | Loading, errors, toasts, empties |
 | Communities | [design/communities.md](design/communities.md) | Community follow (launch) and community pages (post-launch) |

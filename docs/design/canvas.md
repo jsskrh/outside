@@ -15,7 +15,8 @@ The canvas must always be organized. Every board belongs to a labeled section, i
 7. System states
 8. Post-launch (Communities, Stories)
 9. Consent, legal and brand
-10. Unsorted (empty is the goal)
+10. Landing page
+11. Unsorted (empty is the goal)
 
 ## Layout grid
 Flow = phone boards in a row on top (80 gap), desktop boards in a row directly below (120 row gap, 1440 wide, max 4 across), the flow's notes to the right of the phones. Section label needs 120 px clear above; flows sit 160 below the previous flow. To add a board: put it in its flow, keep the grid, grow the flow and section rects, shift what is below. Mobile-only boards go in the phone row only. Re-read the live canvas before publishing; others edit it.
